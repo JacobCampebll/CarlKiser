@@ -1,0 +1,440 @@
+# Editor settings for the newsletter (Decap CMS).
+# Carl edits everything at https://<your-site>/admin/ - no code needed.
+# Generated from a template; icon pickers are expanded inline.
+
+backend:
+  name: git-gateway
+  branch: main
+  commit_messages:
+    create: 'Newsletter: create {{slug}}'
+    update: 'Newsletter: update {{slug}}'
+    delete: 'Newsletter: delete {{slug}}'
+    uploadMedia: 'Newsletter: upload {{path}}'
+    deleteMedia: 'Newsletter: delete {{path}}'
+local_backend: true
+logo_url: /images/uploads/carl-kiser.jpg
+media_folder: images/uploads
+public_folder: /images/uploads
+collections:
+- name: editions
+  label: Monthly Newsletters
+  label_singular: Newsletter
+  description: 'TIP: To start a new month, open last month''s newsletter, click the "Duplicate" option (top right menu), then
+    change the Edition Name, Date, and anything new. Click "Publish" when done.
+
+    '
+  folder: content/editions
+  format: json
+  extension: json
+  create: true
+  slug: '{{fields.date}}-{{slug}}'
+  identifier_field: edition_label
+  summary: '{{edition_label}}'
+  sortable_fields:
+  - date
+  - edition_label
+  editor:
+    preview: true
+  fields:
+  - label: Edition Name
+    name: edition_label
+    widget: string
+    hint: Shown in the top-right corner, e.g. "September 2026 Edition"
+  - label: Edition Date
+    name: date
+    widget: datetime
+    date_format: MMMM YYYY
+    time_format: false
+    format: YYYY-MM-DD
+    picker_utc: true
+    hint: Pick any day in the month. The newest date is shown first on the website.
+  - label: Show on website?
+    name: published
+    widget: boolean
+    default: true
+    hint: Turn off to save a draft that employees can't see yet.
+  - label: ① Top Banner Photo
+    name: hero
+    widget: object
+    collapsed: true
+    fields:
+    - label: Wide photo
+      name: image
+      widget: image
+      required: false
+      hint: A wide, landscape photo works best.
+    - label: Small line
+      name: kicker
+      widget: string
+      default: Our commitment to
+    - label: Big word
+      name: headline
+      widget: string
+      default: Safety
+    - label: Line under big word
+      name: subhead
+      widget: string
+      default: drives everything we do.
+    - label: Short message
+      name: text
+      widget: text
+      required: false
+  - label: ② From the Desk of Carl (your message)
+    name: message
+    widget: object
+    collapsed: true
+    fields:
+    - label: Your message
+      name: body
+      widget: text
+      hint: Leave a blank line between paragraphs.
+    - label: Highlighted quote (orange text)
+      name: highlight
+      widget: text
+      required: false
+  - label: ③ What We're Doing Well (green box)
+    name: doing_well
+    widget: object
+    collapsed: true
+    fields:
+    - label: Box title
+      name: title
+      widget: string
+      default: What We're Doing Well
+    - label: Items
+      name: items
+      widget: list
+      label_singular: item
+      summary: '{{fields.title}}'
+      collapsed: true
+      fields:
+      - &id001
+        label: Icon
+        name: icon
+        widget: select
+        required: false
+        default: shield-check
+        options:
+        - label: Hard hat
+          value: hard-hat
+        - label: Shield
+          value: shield-check
+        - label: Group of people
+          value: users
+        - label: Person with check
+          value: user-check
+        - label: Handshake
+          value: handshake
+        - label: Clipboard (checked)
+          value: clipboard-check
+        - label: Clipboard (list)
+          value: clipboard-list
+        - label: Traffic cone
+          value: traffic-cone
+        - label: Construction barrier
+          value: construction
+        - label: Warning triangle
+          value: triangle-alert
+        - label: Stop / alert
+          value: octagon-alert
+        - label: Do-not sign
+          value: ban
+        - label: Eye
+          value: eye
+        - label: Broom / brush
+          value: brush
+        - label: Vest / clothing
+          value: shirt
+        - label: Person standing
+          value: person-standing
+        - label: Footprints
+          value: footprints
+        - label: Sun / heat
+          value: sun
+        - label: Thermometer
+          value: thermometer
+        - label: Water drop
+          value: droplet
+        - label: Glass of water
+          value: glass-water
+        - label: Snowflake / cold
+          value: snowflake
+        - label: Storm
+          value: cloud-lightning
+        - label: Umbrella / rain
+          value: umbrella
+        - label: Fire
+          value: flame
+        - label: Electrical
+          value: zap
+        - label: Siren / emergency
+          value: siren
+        - label: Health / first aid
+          value: heart-pulse
+        - label: Phone
+          value: phone
+        - label: Megaphone / speak up
+          value: megaphone
+        - label: Hearing
+          value: ear
+        - label: Eye protection
+          value: glasses
+        - label: Helping hand
+          value: hand-helping
+        - label: Truck
+          value: truck
+        - label: Wrench / equipment
+          value: wrench
+        - label: Route
+          value: route
+        - label: Signpost
+          value: signpost
+        - label: Target
+          value: target
+        - label: Checkmark
+          value: circle-check
+        - label: Idea / tip
+          value: lightbulb
+        - label: Training
+          value: graduation-cap
+        - label: Book / policy
+          value: book-open
+        - label: Calendar
+          value: calendar-check
+        - label: Inspect / search
+          value: search
+      - label: Title
+        name: title
+        widget: string
+      - label: Description
+        name: text
+        widget: text
+        required: false
+  - label: ④ Main Feature (big blue section, 5 photo cards)
+    name: feature
+    widget: object
+    collapsed: true
+    fields:
+    - *id001
+    - label: Title
+      name: title
+      widget: string
+      hint: e.g. Work Zone Awareness. Leave blank to hide this section.
+      required: false
+    - label: Subtitle (yellow)
+      name: subtitle
+      widget: string
+      required: false
+    - label: Photo cards
+      name: cards
+      widget: list
+      label_singular: card
+      summary: '{{fields.title}}'
+      collapsed: true
+      hint: 4–5 cards look best.
+      fields:
+      - label: Photo
+        name: image
+        widget: image
+        required: false
+      - *id001
+      - label: Title
+        name: title
+        widget: string
+      - label: Description
+        name: text
+        widget: text
+        required: false
+    - label: Yellow banner message
+      name: banner
+      widget: string
+      required: false
+  - label: ⑤ Areas We Need to Improve (orange box)
+    name: improve
+    widget: object
+    collapsed: true
+    fields:
+    - label: Box title
+      name: title
+      widget: string
+      default: Areas We Need to Improve
+    - label: Items
+      name: items
+      widget: list
+      label_singular: item
+      summary: '{{fields.title}}'
+      collapsed: true
+      fields:
+      - *id001
+      - label: Title
+        name: title
+        widget: string
+      - label: Description
+        name: text
+        widget: text
+        required: false
+      - label: Bullet points (optional)
+        name: bullets
+        widget: list
+        required: false
+        field:
+          label: Bullet
+          name: bullet
+          widget: string
+      - label: Bold red/orange callout (optional)
+        name: emphasis
+        widget: string
+        required: false
+  - label: ⑥ Seasonal Topic (red box — e.g. Heat, Cold Stress, Storms)
+    name: spotlight
+    widget: object
+    collapsed: true
+    fields:
+    - *id001
+    - label: Title
+      name: title
+      widget: string
+      hint: Leave blank to hide this section.
+      required: false
+    - label: Photo (tall)
+      name: image
+      widget: image
+      required: false
+    - label: First list heading
+      name: list1_title
+      widget: string
+      required: false
+    - label: First list
+      name: list1
+      widget: list
+      required: false
+      summary: '{{fields.text}}'
+      fields:
+      - *id001
+      - label: Text
+        name: text
+        widget: string
+    - label: Second list heading (red)
+      name: list2_title
+      widget: string
+      required: false
+    - label: Second list (bullets)
+      name: list2
+      widget: list
+      required: false
+      field:
+        label: Bullet
+        name: item
+        widget: string
+    - label: Red alert box
+      name: alert
+      widget: string
+      required: false
+  - label: ⑦ Equipment / Reminder Section (blue box)
+    name: equipment
+    widget: object
+    collapsed: true
+    fields:
+    - *id001
+    - label: Title
+      name: title
+      widget: string
+      hint: Leave blank to hide this section.
+      required: false
+    - label: Photos (up to 4)
+      name: images
+      widget: list
+      required: false
+      field:
+        label: Photo
+        name: image
+        widget: image
+    - label: Checklist
+      name: checklist
+      widget: list
+      required: false
+      field:
+        label: Checklist item
+        name: item
+        widget: string
+  - label: ⑧ Monthly Safety Challenge (yellow box)
+    name: challenge
+    widget: object
+    collapsed: true
+    fields:
+    - label: Box title
+      name: title
+      widget: string
+      default: Monthly Safety Challenge
+    - label: Challenge name
+      name: subtitle
+      widget: string
+      required: false
+    - label: Numbered steps
+      name: steps
+      widget: list
+      summary: '{{fields.title}}'
+      collapsed: true
+      fields:
+      - label: Step
+        name: title
+        widget: string
+      - label: Question / detail
+        name: text
+        widget: string
+        required: false
+- name: settings
+  label: Site Settings (rarely changed)
+  files:
+  - name: general
+    label: Header, Footer & Your Info
+    file: content/settings.json
+    fields:
+    - label: Company name
+      name: company_name
+      widget: string
+    - label: Company logo (optional)
+      name: logo
+      widget: image
+      required: false
+      hint: Leave empty to use the text logo.
+    - label: Newsletter title (blue)
+      name: newsletter_title
+      widget: string
+    - label: Newsletter title (orange)
+      name: newsletter_title_accent
+      widget: string
+    - label: Tagline
+      name: tagline
+      widget: string
+    - label: Your name
+      name: manager_name
+      widget: string
+    - label: Your job title
+      name: manager_title
+      widget: string
+    - label: Your photo
+      name: manager_photo
+      widget: image
+    - label: Company values (top right)
+      name: values
+      widget: list
+      summary: '{{fields.title}}'
+      fields:
+      - *id001
+      - label: Title
+        name: title
+        widget: string
+      - label: Text
+        name: text
+        widget: string
+    - label: Footer photo
+      name: footer_image
+      widget: image
+      required: false
+    - label: Footer slogan line 1
+      name: footer_slogan_line1
+      widget: string
+    - label: Footer slogan line 2 (yellow)
+      name: footer_slogan_line2
+      widget: string

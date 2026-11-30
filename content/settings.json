@@ -1,0 +1,17 @@
+{
+  "company_name": "The Allen Company, Inc.",
+  "newsletter_title": "Safety & Compliance",
+  "newsletter_title_accent": "Newsletter",
+  "tagline": "Building Safer Highways. Building Stronger Communities.",
+  "manager_name": "Carl Kiser",
+  "manager_title": "Training & Safety Compliance Manager",
+  "manager_photo": "/images/uploads/carl-kiser.jpg",
+  "values": [
+    { "icon": "users", "title": "Teamwork", "text": "We work together safely." },
+    { "icon": "shield-check", "title": "Integrity", "text": "We do the right thing." },
+    { "icon": "hard-hat", "title": "Accountability", "text": "We own safety every day." }
+  ],
+  "footer_image": "/images/uploads/footer-bridge.jpg",
+  "footer_slogan_line1": "Nobody Gets Hurt.",
+  "footer_slogan_line2": "Everybody Goes Home."
+}

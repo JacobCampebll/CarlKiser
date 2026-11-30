@@ -1,0 +1,201 @@
+{
+  "edition_label": "July / August 2026 Edition",
+  "date": "2026-07-01",
+  "published": true,
+  "hero": {
+    "image": "/images/uploads/hero-paving.jpg",
+    "kicker": "Our commitment to",
+    "headline": "Safety",
+    "subhead": "drives everything we do.",
+    "text": "Thank you for looking out for yourself, your coworkers, and the traveling public."
+  },
+  "message": {
+    "body": "As we move through one of the busiest periods of our construction season, I want to thank every employee for their commitment to safety and professionalism. Every mile paved, bridge completed, and project delivered safely reflects the dedication of our workforce.",
+    "highlight": "Safety is not just about compliance—it's about ensuring everyone goes home in the same condition they arrived."
+  },
+  "doing_well": {
+    "title": "What We're Doing Well",
+    "items": [
+      {
+        "icon": "users",
+        "title": "Strong Training Participation",
+        "text": "Our crews continue to engage in toolbox talks, required training, and safety meetings."
+      },
+      {
+        "icon": "user-check",
+        "title": "Improved Hazard Recognition",
+        "text": "Employees are identifying hazards before work begins and communicating concerns."
+      },
+      {
+        "icon": "clipboard-check",
+        "title": "Near-Miss Reporting",
+        "text": "Several crews have reported unsafe conditions before incidents occurred."
+      },
+      {
+        "icon": "traffic-cone",
+        "title": "Traffic Control Compliance",
+        "text": "Many projects are maintaining proper traffic control and positive protection strategies."
+      },
+      {
+        "icon": "wrench",
+        "title": "Equipment Inspections",
+        "text": "Daily inspections help keep our equipment reliable and our people safe."
+      }
+    ]
+  },
+  "feature": {
+    "icon": "construction",
+    "title": "Work Zone Awareness",
+    "subtitle": "Protecting our crews starts with traffic control",
+    "cards": [
+      {
+        "image": "/images/uploads/wz-visible.jpg",
+        "icon": "shirt",
+        "title": "Stay Visible",
+        "text": "Wear high-visibility apparel properly and make sure you can be seen."
+      },
+      {
+        "image": "/images/uploads/wz-buffer.jpg",
+        "icon": "traffic-cone",
+        "title": "Maintain Buffer Zones",
+        "text": "Respect positive protection barriers and stay inside designated work areas."
+      },
+      {
+        "image": "/images/uploads/wz-escape.jpg",
+        "icon": "person-standing",
+        "title": "Have an Escape Route",
+        "text": "Know where traffic is coming from and where you will go if a vehicle enters the work zone."
+      },
+      {
+        "image": "/images/uploads/wz-inspect.jpg",
+        "icon": "clipboard-list",
+        "title": "Inspect Traffic Control Daily",
+        "text": "Verify signs, drums, cones, arrow boards and devices match approved plans."
+      },
+      {
+        "image": "/images/uploads/wz-traffic.jpg",
+        "icon": "ban",
+        "title": "Never Turn Your Back on Traffic",
+        "text": "Stay alert and maintain awareness of approaching vehicles whenever possible."
+      }
+    ],
+    "banner": "No job is so urgent that we cannot take time to do it safely."
+  },
+  "improve": {
+    "title": "Areas We Need to Improve",
+    "items": [
+      {
+        "icon": "brush",
+        "title": "Housekeeping & Organization",
+        "text": "Tools, materials, and debris create trip hazards and clutter our work areas.",
+        "bullets": [],
+        "emphasis": "Goal: Leave every work area cleaner than you found it."
+      },
+      {
+        "icon": "handshake",
+        "title": "Spotter Communication",
+        "text": "Maintain eye contact and clear communication at all times.",
+        "bullets": [
+          "Make eye contact",
+          "Stay out of blind spots",
+          "Stop work if communication is lost"
+        ],
+        "emphasis": ""
+      },
+      {
+        "icon": "shirt",
+        "title": "PPE Compliance",
+        "text": "Gloves, eye protection, and high-visibility apparel must be worn 100% of the time.",
+        "bullets": [],
+        "emphasis": "The expectation remains 100% compliance."
+      },
+      {
+        "icon": "eye",
+        "title": "Situational Awareness",
+        "text": "Stay alert to your surroundings and avoid distractions.",
+        "bullets": [],
+        "emphasis": ""
+      }
+    ]
+  },
+  "spotlight": {
+    "icon": "sun",
+    "title": "Heat Illness Prevention",
+    "image": "/images/uploads/heat-tent.jpg",
+    "list1_title": "Watch for Symptoms",
+    "list1": [
+      {
+        "icon": "droplet",
+        "text": "Drink water frequently"
+      },
+      {
+        "icon": "footprints",
+        "text": "Take breaks in shade"
+      },
+      {
+        "icon": "person-standing",
+        "text": "Acclimate gradually"
+      },
+      {
+        "icon": "users",
+        "text": "Watch out for coworkers"
+      },
+      {
+        "icon": "megaphone",
+        "text": "Speak up if you feel symptoms"
+      }
+    ],
+    "list2_title": "Heat Stroke Is a Medical Emergency",
+    "list2": [
+      "High body temperature",
+      "Confusion",
+      "Loss of consciousness",
+      "Hot, dry skin"
+    ],
+    "alert": "If someone shows signs of heat stroke, call 911 immediately."
+  },
+  "equipment": {
+    "icon": "shield-check",
+    "title": "Heavy Equipment Safety Reminder",
+    "images": [
+      "/images/uploads/eq-excavator.jpg",
+      "/images/uploads/eq-loader.jpg",
+      "/images/uploads/eq-dozer.jpg",
+      "/images/uploads/eq-roller.jpg"
+    ],
+    "checklist": [
+      "Stay out of blind spots.",
+      "Maintain 3 points of contact.",
+      "Use spotters when required.",
+      "Respect exclusion zones.",
+      "Wear seatbelts at all times.",
+      "Make eye contact with operators."
+    ]
+  },
+  "challenge": {
+    "title": "Monthly Safety Challenge",
+    "subtitle": "Take Five Before You Start",
+    "steps": [
+      {
+        "title": "Identify Hazards",
+        "text": "What could go wrong?"
+      },
+      {
+        "title": "Verify PPE",
+        "text": "Do I have the protection I need?"
+      },
+      {
+        "title": "Review Traffic Control",
+        "text": "Are all protections in place?"
+      },
+      {
+        "title": "Inspect Equipment",
+        "text": "Is it safe and ready for operation?"
+      },
+      {
+        "title": "Communicate the Plan",
+        "text": "Does everyone understand the task?"
+      }
+    ]
+  }
+}

@@ -24,6 +24,17 @@
 **There's no Save button. Everything saves by itself** a moment after you stop typing. The bar at the bottom shows
 **✓ Saved 2:14 PM · live on website** (or **· draft, not on the website**). If it ever shows **⚠ Not saved**, it keeps retrying; check your internet connection.
 
+## Versions: the original is always kept
+
+Every newsletter keeps its **original as v1**, and v1 is never changed. Each time you open a newsletter and change it, those changes become the next version (**v2**, **v3**, …).
+All the auto-saves while you're working go into that one version. After 30 minutes without changes, the next edit starts a new version.
+The website always shows the newest version.
+
+Open **Version history** at the top of any newsletter to see every version, who made it and when:
+
+- **Preview** shows an older version in the preview pane (with an orange "Previewing" label). **Back to current version** returns.
+- **Restore** puts an older version back on the website. It's added as a new version, so nothing is ever lost.
+
 ## Move sections around
 
 Open **Page layout** near the top of any newsletter:

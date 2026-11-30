@@ -5,6 +5,13 @@
 //   PUT    /api/content  {settings:{...}}  or  {slug, edition:{...}}
 //   DELETE /api/content?edition=<slug>          moves it to Recently deleted
 //   GET    /api/content?trash                   Recently deleted list
+//   GET    /api/content?versions=<slug>         version history (v1 = original)
+//   GET    /api/content?version=<slug>&n=<n>    one version
+//   PUT    /api/content  {slug, restoreVersion: n, session}  copy an old version into a new version
+//
+// Versions: v1 is the original and is never overwritten. Each editing session
+// (identified by the editor's "session" id) makes one new version; auto-saves in the
+// same session update that version.
 //   PUT    /api/content  {restore: <slug>}      bring a deleted edition back
 import { getStore } from "@netlify/blobs";
 import { readSession, json } from "../lib/auth.mjs";
@@ -55,6 +62,53 @@ async function listTrash(s) {
   return [...out.values()].sort((a, b) => String(b.deleted_at).localeCompare(String(a.deleted_at)));
 }
 
+const vKey = (slug, n) => "versions/" + slug + "/" + n;
+const metaKey = (slug) => "versions/" + slug + "/meta";
+
+async function listVersions(s, slug) {
+  const meta = await s.get(metaKey(slug), { type: "json" });
+  if (meta && meta.list && meta.list.length) return meta.list.map(({ session, ...v }) => v);
+  const ed = await getEdition(s, slug);
+  return ed ? [{ n: 1, at: ed.updated_at || null, by: ed.updated_by || null, note: "Original" }] : [];
+}
+
+async function getVersion(s, slug, n) {
+  const v = await s.get(vKey(slug, n), { type: "json" });
+  if (v) return v;
+  if (n === 1) {
+    const meta = await s.get(metaKey(slug), { type: "json" });
+    if (!meta || !meta.list || !meta.list.length) return getEdition(s, slug);
+  }
+  return null;
+}
+
+// Save an edition as a version. Same session = update that version; new session = next version.
+async function saveVersioned(s, slug, edition, session, email, note) {
+  const now = new Date().toISOString();
+  const meta = (await s.get(metaKey(slug), { type: "json" })) || { list: [] };
+  if (!meta.list.length) {
+    const prev = await getEdition(s, slug);
+    if (prev) {
+      // Lock in what was there before the first change as the original (v1).
+      await s.setJSON(vKey(slug, 1), { ...prev, version: 1 });
+      meta.list.push({ n: 1, at: prev.updated_at || null, updated: prev.updated_at || null, by: prev.updated_by || null, note: "Original", session: "original" });
+    }
+  }
+  const last = meta.list[meta.list.length - 1];
+  let n;
+  if (last && session && last.session === session && !note) {
+    n = last.n; last.updated = now; last.by = email;
+  } else {
+    n = (last ? last.n : 0) + 1;
+    meta.list.push({ n, at: now, updated: now, by: email, session: session || "s" + now, note: note || (meta.list.length ? "" : "Original") });
+  }
+  const data = { ...edition, updated_by: email, updated_at: now, version: n };
+  await s.setJSON(vKey(slug, n), data);
+  await s.setJSON("editions/" + slug, data);
+  await s.setJSON(metaKey(slug), meta);
+  return n;
+}
+
 export default async (req) => {
   const email = await readSession(req);
   if (!email) return json({ error: "Please sign in." }, 401);
@@ -64,6 +118,17 @@ export default async (req) => {
   if (req.method === "GET") {
     if (url.searchParams.has("settings")) {
       return json((await s.get("settings", { type: "json" })) || seedSettings);
+    }
+    if (url.searchParams.has("versions")) {
+      const slug = url.searchParams.get("versions");
+      if (!SLUG.test(slug || "")) return json({ error: "Bad request" }, 400);
+      return json(await listVersions(s, slug));
+    }
+    if (url.searchParams.has("version")) {
+      const slug = url.searchParams.get("version"), n = parseInt(url.searchParams.get("n"), 10);
+      if (!SLUG.test(slug || "") || !(n > 0)) return json({ error: "Bad request" }, 400);
+      const v = await getVersion(s, slug, n);
+      return v ? json(v) : json({ error: "Version not found" }, 404);
     }
     if (url.searchParams.has("trash")) {
       return json(await listTrash(s));
@@ -103,8 +168,14 @@ export default async (req) => {
       return json({ ok: true });
     }
     if (body.edition && typeof body.edition === "object" && SLUG.test(body.slug || "")) {
-      await s.setJSON("editions/" + body.slug, { ...body.edition, ...stamp });
-      return json({ ok: true, slug: body.slug });
+      const n = await saveVersioned(s, body.slug, body.edition, String(body.session || ""), email);
+      return json({ ok: true, slug: body.slug, version: n });
+    }
+    if (SLUG.test(body.slug || "") && Number.isInteger(body.restoreVersion) && body.restoreVersion > 0) {
+      const old = await getVersion(s, body.slug, body.restoreVersion);
+      if (!old) return json({ error: "Version not found" }, 404);
+      const n = await saveVersioned(s, body.slug, old, String(body.session || ""), email, "Restored from v" + body.restoreVersion);
+      return json({ ok: true, slug: body.slug, version: n });
     }
     return json({ error: "Nothing to save" }, 400);
   }

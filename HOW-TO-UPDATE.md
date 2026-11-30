@@ -8,10 +8,10 @@
 2. Click **Sign in with Microsoft** and use your @theallen.com account, the same one you use for email.
 3. Click **Edit newsletter** at the top of the page.
 
-## Make next month's newsletter (about 15 minutes)
+## Make the next edition (every two months, about 15 minutes)
 
-1. Click **+ Start next month**. This copies last month's newsletter, so you only change what's new.
-2. Check the **Edition name** and **Month** at the top.
+1. Click **+ Start next edition**. This copies the last edition and moves it on two months (e.g. July / August becomes September / October), so you only change what's new.
+2. Check the **Edition name** and **First month of this edition** at the top.
 3. Click any numbered section (① to ⑧) to open it, then change the words or photos.
    - **To change a photo:** click **Change photo** and pick one from your computer or phone.
    - **To add an item:** click **+ Add** at the bottom of a list.
@@ -55,7 +55,7 @@ Each color has a **Reset** button that puts back the original.
 
 ## Good to know
 
-- **Drafts:** a new month starts as a draft. It shows "Draft" in your list, and employees can't see it until you tick **Show on website**.
+- **Drafts:** a new edition starts as a draft. It shows "Draft" in your list, and employees can't see it until you tick **Show on website**.
 - **Careful on live issues:** on an issue that's already on the website, changes go live as you type. For big rewrites, untick **Show on website** first, then tick it again when you're done.
 - **Fixing mistakes:** click any newsletter in the left-hand list and change it. It saves automatically.
 - **Old issues are kept.** Employees can pick any past edition from the **Edition** menu on the website.

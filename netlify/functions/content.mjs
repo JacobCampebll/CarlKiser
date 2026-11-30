@@ -65,35 +65,51 @@ async function listTrash(s) {
 const vKey = (slug, n) => "versions/" + slug + "/" + n;
 const metaKey = (slug) => "versions/" + slug + "/meta";
 
+function sameContent(a, b) {
+  const strip = (o) => { const { updated_by, updated_at, version, ...rest } = o || {}; return JSON.stringify(rest); };
+  return strip(a) === strip(b);
+}
+
+// Start the history for an edition the first time it's needed.
+// Starter editions: v1 = the original starter content; anything saved over it before
+// version history existed becomes v2. Other editions: what's there now becomes v1.
+async function ensureMeta(s, slug) {
+  const existing = await s.get(metaKey(slug), { type: "json" });
+  if (existing && existing.list && existing.list.length) return existing;
+  const meta = { list: [] };
+  const saved = await s.get("editions/" + slug, { type: "json" });
+  const current = saved && !saved.deleted ? saved : null;
+  const seed = seedEditions[slug];
+  if (seed) {
+    await s.setJSON(vKey(slug, 1), { ...seed, version: 1 });
+    meta.list.push({ n: 1, at: null, updated: null, by: null, note: "Original", session: "original" });
+    if (current && !sameContent(current, seed)) {
+      await s.setJSON(vKey(slug, 2), { ...current, version: 2 });
+      await s.setJSON("editions/" + slug, { ...current, version: 2 });
+      meta.list.push({ n: 2, at: current.updated_at || null, updated: current.updated_at || null, by: current.updated_by || null, note: "", session: "pre-history" });
+    }
+  } else if (current) {
+    await s.setJSON(vKey(slug, 1), { ...current, version: 1 });
+    meta.list.push({ n: 1, at: current.updated_at || null, updated: current.updated_at || null, by: current.updated_by || null, note: "Original", session: "original" });
+  }
+  if (meta.list.length) await s.setJSON(metaKey(slug), meta);
+  return meta;
+}
+
 async function listVersions(s, slug) {
-  const meta = await s.get(metaKey(slug), { type: "json" });
-  if (meta && meta.list && meta.list.length) return meta.list.map(({ session, ...v }) => v);
-  const ed = await getEdition(s, slug);
-  return ed ? [{ n: 1, at: ed.updated_at || null, by: ed.updated_by || null, note: "Original" }] : [];
+  const meta = await ensureMeta(s, slug);
+  return meta.list.map(({ session, ...v }) => v);
 }
 
 async function getVersion(s, slug, n) {
-  const v = await s.get(vKey(slug, n), { type: "json" });
-  if (v) return v;
-  if (n === 1) {
-    const meta = await s.get(metaKey(slug), { type: "json" });
-    if (!meta || !meta.list || !meta.list.length) return getEdition(s, slug);
-  }
-  return null;
+  await ensureMeta(s, slug);
+  return s.get(vKey(slug, n), { type: "json" });
 }
 
 // Save an edition as a version. Same session = update that version; new session = next version.
 async function saveVersioned(s, slug, edition, session, email, note) {
   const now = new Date().toISOString();
-  const meta = (await s.get(metaKey(slug), { type: "json" })) || { list: [] };
-  if (!meta.list.length) {
-    const prev = await getEdition(s, slug);
-    if (prev) {
-      // Lock in what was there before the first change as the original (v1).
-      await s.setJSON(vKey(slug, 1), { ...prev, version: 1 });
-      meta.list.push({ n: 1, at: prev.updated_at || null, updated: prev.updated_at || null, by: prev.updated_by || null, note: "Original", session: "original" });
-    }
-  }
+  const meta = await ensureMeta(s, slug);
   const last = meta.list[meta.list.length - 1];
   let n;
   if (last && session && last.session === session && !note) {

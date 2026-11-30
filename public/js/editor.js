@@ -52,9 +52,15 @@
   function slugify(s) {
     return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50) || "edition";
   }
-  function monthLabel(dateStr) {
-    var d = new Date((dateStr || "").slice(0, 7) + "-15T12:00:00");
-    return isNaN(d) ? "" : d.toLocaleString("en-US", { month: "long", year: "numeric" });
+  // Editions are bi-monthly: "July / August 2026", or "December 2026 / January 2027" across a new year.
+  function editionLabel(dateStr) {
+    var a = new Date((dateStr || "").slice(0, 7) + "-15T12:00:00");
+    if (isNaN(a)) return "";
+    var b = new Date(a); b.setMonth(b.getMonth() + 1);
+    var m = function (d) { return d.toLocaleString("en-US", { month: "long" }); };
+    return a.getFullYear() === b.getFullYear()
+      ? m(a) + " / " + m(b) + " " + a.getFullYear()
+      : m(a) + " " + a.getFullYear() + " / " + m(b) + " " + b.getFullYear();
   }
   function iconSvg(name) {
     var inner = (window.NL_ICONS || {})[name] || "";
@@ -101,8 +107,9 @@
         : state.data && state.data.published === false ? " · draft, not on the website" : " · live on website");
     } else {
       cls += " ok";
+      var vtag = state.mode === "edition" && state.currentVersion ? " · v" + state.currentVersion : "";
       text = state.mode === "edition" && state.data && state.data.published === false
-        ? "✓ All saved · draft, not on the website" : "✓ All saved · changes go live automatically";
+        ? "✓ All saved" + vtag + " · draft, not on the website" : "✓ All saved" + vtag + " · changes go live automatically";
     }
     st.className = cls;
     st.textContent = text;
@@ -638,17 +645,27 @@
     }).catch(function (e) { toast(e.message, "err"); });
   }
 
-  function startNextMonth() { leave(startNextMonthNow); }
-  function startNextMonthNow() {
-    var latest = state.editions[0];
+  function startNextEdition() { leave(startNextEditionNow); }
+  function startNextEditionNow() {
+    // Copy the newest edition that's on the website and move it on two months.
+    var latest = state.editions.filter(function (e) { return e.published; })[0] || state.editions[0];
+    var nextDate = (function () {
+      var d = new Date(((latest && latest.date) || new Date().toISOString()).slice(0, 7) + "-15T12:00:00");
+      d.setMonth(d.getMonth() + 2);
+      return d.toISOString().slice(0, 7) + "-01";
+    })();
+    var existing = state.editions.filter(function (e) { return (e.date || "").slice(0, 7) === nextDate.slice(0, 7); })[0];
+    if (existing) {
+      toast("“" + existing.label + "” is already started. Opening it.");
+      openEdition(existing.slug);
+      return;
+    }
     var base = loadSettings().then(function () { return latest ? api("/api/content?edition=" + latest.slug) : {}; });
     base.then(function (ed) {
       var copy = clone(ed) || {};
       delete copy.updated_by; delete copy.updated_at;
-      var d = new Date(((copy.date || new Date().toISOString()).slice(0, 7)) + "-15T12:00:00");
-      d.setMonth(d.getMonth() + 1);
-      copy.date = d.toISOString().slice(0, 7) + "-01";
-      copy.edition_label = monthLabel(copy.date) + " Edition";
+      copy.date = nextDate;
+      copy.edition_label = editionLabel(copy.date) + " Edition";
       copy.published = false;
       delete copy.version;
       state.mode = "edition"; state.slug = null; state.data = prepareEdition(copy); state.open = { message: true };
@@ -657,7 +674,7 @@
       newSession();
       drawSidebar();
       drawForm("New: " + copy.edition_label, S.edition,
-        "This is a copy of last month, saved as a draft that employees can't see. Change what's new; it saves as you go. Tick “Show on website” when it's ready.");
+        "This is a copy of the last edition, saved as a draft that employees can't see. Change what's new; it saves as you go. Tick “Show on website” when it's ready.");
       changed();
     }).catch(function (e) { toast(e.message, "err"); });
   }
@@ -795,7 +812,7 @@
   // ---------------- start ----------------
   $("delete-btn").addEventListener("click", del);
   $("preview-back").addEventListener("click", stopPreview);
-  $("new-btn").addEventListener("click", startNextMonth);
+  $("new-btn").addEventListener("click", startNextEdition);
   $("settings-btn").addEventListener("click", function () { leave(openSettings); });
   $("preview-toggle").addEventListener("click", function () {
     document.body.classList.toggle("show-preview");

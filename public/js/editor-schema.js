@@ -30,7 +30,7 @@
 
   var edition = [
     { key: "edition_label", label: "Edition name", type: "string", hint: 'Shown at the top right, e.g. "September 2026 Edition".' },
-    { key: "date", label: "Month", type: "month", hint: "The newest month is shown first on the website." },
+    { key: "date", label: "First month of this edition", type: "month", hint: "Editions cover two months (e.g. July for July / August). The newest edition is shown first on the website." },
     { key: "published", label: "Show on website", type: "bool", hint: "Untick to keep this as a draft only you two can find in the editor." },
 
     { label: "Page layout: move sections around", type: "group", key: "_layout", fields: [
@@ -115,7 +115,7 @@
       iconField("check_icon", "Checklist icon", "circle-check", true)
     ] },
 
-    { key: "challenge", label: "⑧ Monthly safety challenge (yellow)", type: "section", fields: [
+    { key: "challenge", label: "⑧ Safety challenge (yellow)", type: "section", fields: [
       { key: "title", label: "Box title", type: "string", hint: "Clear it to hide this section." },
       iconField("icon", "Title bar icon", "target", true),
       { key: "subtitle", label: "Challenge name", type: "string" },

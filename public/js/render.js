@@ -26,7 +26,7 @@
     improve: "Areas we need to improve",
     spotlight: "Seasonal topic",
     equipment: "Reminder section",
-    challenge: "Monthly safety challenge"
+    challenge: "Safety challenge"
   };
 
   var COLORS = ["navy", "orange", "yellow", "red", "green"];

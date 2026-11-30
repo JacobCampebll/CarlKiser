@@ -1,6 +1,6 @@
 # Safety & Compliance Newsletter: The Allen Company, Inc.
 
-Monthly newsletter website for Carl Kiser, Training & Safety Compliance Manager.
+Bi-monthly newsletter website for Carl Kiser, Training & Safety Compliance Manager.
 
 - **Website** (`/`): shows the latest edition, with a menu of past editions and a print button.
 - **Editor** (`/admin/`): forms with a live preview. Carl's instructions are in [HOW-TO-UPDATE.md](HOW-TO-UPDATE.md).

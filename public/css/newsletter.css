@@ -282,3 +282,10 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--b
   .nl-foot-sig { flex-wrap: wrap; }
   .nl-foot-img { height: 70px; }
 }
+
+/* Longer words in the banner get a slightly smaller size so they stay on one line */
+.nl-hero-headline.is-long { font-size: 44px; }
+@media (max-width: 680px) {
+  .nl-title h1, .nl-logo-text, .nl-hero-headline { overflow-wrap: anywhere; }
+  .nl-logo-name { font-size: 38px; }
+}

@@ -176,6 +176,25 @@
   }
 
   // ---------------- form builder ----------------
+  // "12 / 30" counter under a text box. Orange when close, red at the limit.
+  function counter(input, max) {
+    var c = el("span", { class: "counter" });
+    function upd() {
+      var n = input.value.length;
+      c.textContent = n + " / " + max;
+      c.className = "counter" + (n >= max ? " full" : n >= max * 0.85 ? " near" : "");
+      c.title = n >= max ? "That's the limit for this spot so it fits the newsletter." : "";
+    }
+    input.addEventListener("input", upd);
+    upd();
+    return c;
+  }
+  function limited(input, max) {
+    if (!max) return input;
+    input.setAttribute("maxlength", max);
+    return el("div", { class: "with-counter" }, [input, counter(input, max)]);
+  }
+
   function field(def, obj, path) {
     var id = "f-" + path.replace(/[^a-z0-9]+/gi, "-");
     var val = obj[def.key];
@@ -187,13 +206,13 @@
       case "string":
         return el("div", { class: "field" }, [
           el("label", { for: id, text: def.label }),
-          el("input", { id: id, type: "text", value: val || "", oninput: function (e) { set(e.target.value); } }),
+          limited(el("input", { id: id, type: "text", value: val || "", oninput: function (e) { set(e.target.value); } }), def.max),
           hint
         ]);
       case "text":
         var ta = el("textarea", { id: id, rows: def.rows || 3, oninput: function (e) { set(e.target.value); } });
         ta.value = val || "";
-        return el("div", { class: "field" }, [el("label", { for: id, text: def.label }), ta, hint]);
+        return el("div", { class: "field" }, [el("label", { for: id, text: def.label }), limited(ta, def.max), hint]);
       case "bool":
         return el("div", { class: "field field-check" }, [
           el("label", {}, [
@@ -396,7 +415,7 @@
       wrap.innerHTML = "";
       arr.forEach(function (v, i) {
         wrap.appendChild(el("div", { class: "str-row" }, [
-          el("input", { type: "text", value: v || "", "aria-label": def.itemName + " " + (i + 1), oninput: function (e) { arr[i] = e.target.value; changed(); } }),
+          limited(el("input", { type: "text", value: v || "", "aria-label": def.itemName + " " + (i + 1), oninput: function (e) { arr[i] = e.target.value; changed(); } }), def.max),
           rowTools(arr, i, draw)
         ]));
       });

@@ -125,7 +125,7 @@
         if (!hero.image && !hero.headline && !hero.text) return "";
         return '<section class="nl-hero" data-edit="hero"><div class="nl-hero-in"><div class="nl-hero-media">' + img(hero.image, hero.headline, "nl-hero-img") + "</div>" +
           '<div class="nl-hero-panel"><div class="nl-hero-kicker">' + esc(hero.kicker) + "</div>" +
-          '<div class="nl-hero-headline">' + esc(hero.headline) + "</div>" +
+          '<div class="nl-hero-headline' + (String(hero.headline || "").length > 6 ? " is-long" : "") + '">' + esc(hero.headline) + "</div>" +
           '<div class="nl-hero-sub">' + esc(hero.subhead) + "</div>" +
           '<p class="nl-hero-text">' + esc(hero.text) + "</p></div></div></section>";
       },

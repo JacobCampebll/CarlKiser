@@ -198,5 +198,36 @@
     label: "Header, footer & Carl's photo (same on every issue)"
   });
 
+  // Character limits: roughly the size of the original newsletter's text, with room to spare,
+  // so text always fits its box. Keyed by where the field sits in the form.
+  var LIMITS = {
+    "edition_label": 32,
+    "hero.kicker": 30, "hero.headline": 8, "hero.subhead": 32, "hero.text": 120,
+    "message.body": 450, "message.highlight": 140,
+    "doing_well.title": 28, "doing_well.items.title": 34, "doing_well.items.text": 100,
+    "feature.title": 26, "feature.subtitle": 55, "feature.cards.title": 32, "feature.cards.text": 92, "feature.banner": 70,
+    "improve.title": 30, "improve.items.title": 32, "improve.items.text": 100, "improve.items.bullets": 40, "improve.items.emphasis": 60,
+    "spotlight.title": 28, "spotlight.list1_title": 24, "spotlight.list1.text": 32, "spotlight.list2_title": 40,
+    "spotlight.list2": 26, "spotlight.alert": 70,
+    "equipment.title": 36, "equipment.checklist": 36,
+    "challenge.title": 28, "challenge.subtitle": 32, "challenge.steps.title": 26, "challenge.steps.text": 40,
+    "extra_boxes.title": 30, "extra_boxes.subtitle": 50, "extra_boxes.text": 450, "extra_boxes.bullets": 60, "extra_boxes.callout": 60,
+    "company_name": 40, "logo_text_left": 5, "logo_text_main": 8, "logo_text_right": 5, "logo_text_under": 5,
+    "newsletter_title": 22, "newsletter_title_accent": 12, "tagline": 65,
+    "values.title": 15, "values.text": 28,
+    "desk_label": 20, "manager_name": 20, "manager_title": 45,
+    "footer_slogan_line1": 26, "footer_slogan_line2": 26
+  };
+  function applyLimits(defs, prefix) {
+    defs.forEach(function (d) {
+      if (d.type === "group") return applyLimits(d.fields, prefix);
+      var path = prefix + d.key;
+      if (LIMITS[path]) d.max = LIMITS[path];
+      if (d.fields && (d.type === "section" || d.type === "list")) applyLimits(d.fields, path + ".");
+    });
+  }
+  applyLimits(edition, "");
+  applyLimits(settings, "");
+
   window.NL_SCHEMA = { ICONS: ICONS, edition: edition, settings: settings };
 })();

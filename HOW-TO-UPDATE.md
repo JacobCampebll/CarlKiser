@@ -51,4 +51,5 @@ Each color has a **Reset** button that puts back the original.
 - **Print or PDF:** click **Print / Save as PDF** on the website. It prints on one 11×17 landscape page.
 - **Things that rarely change** (your photo, title, company values, footer slogan) are under **Site settings**.
 - **The Seasonal topic section (⑥)** can be anything: Heat Illness in summer, Cold Stress in winter, Severe Weather in spring.
+- **Character limits:** text boxes show a counter like **34 / 40**. It turns orange when you're close and red at the limit, and then it stops taking more letters. The limits keep every box the same size as the original newsletter. If something doesn't fit, shorten the wording.
 - **Keyboard shortcut:** Ctrl+S saves immediately, if you don't want to wait.

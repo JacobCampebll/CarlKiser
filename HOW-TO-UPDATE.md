@@ -18,8 +18,11 @@
    - **To remove an item:** click the **✕** next to it.
    - **To reorder items:** use the **↑ ↓** arrows.
    - **To hide a whole section:** clear its **Title**.
-4. Watch the **Live preview** on the right. It shows exactly how the newsletter will look.
-5. When it's ready, tick **Show on website** and click **Save & publish**. Employees see it right away.
+4. Watch the **Live preview** on the right. It shows exactly how the newsletter will look. Click any part of it to jump to those fields.
+5. When it's ready, tick **Show on website**. Employees see it right away.
+
+**There's no Save button. Everything saves by itself** a moment after you stop typing. The bar at the bottom shows
+**✓ Saved 2:14 PM · live on website** (or **· draft, not on the website**). If it ever shows **⚠ Not saved**, it keeps retrying; check your internet connection.
 
 ## Move sections around
 
@@ -41,10 +44,11 @@ Each color has a **Reset** button that puts back the original.
 
 ## Good to know
 
-- **Drafts:** if you save without ticking **Show on website**, it's a draft. It shows "Draft" in your list, and employees can't see it.
-- **Fixing mistakes:** click any newsletter in the left-hand list, change it, and click **Save & publish** again.
+- **Drafts:** a new month starts as a draft. It shows "Draft" in your list, and employees can't see it until you tick **Show on website**.
+- **Careful on live issues:** on an issue that's already on the website, changes go live as you type. For big rewrites, untick **Show on website** first, then tick it again when you're done.
+- **Fixing mistakes:** click any newsletter in the left-hand list and change it. It saves automatically.
 - **Old issues are kept.** Employees can pick any past edition from the **Edition** menu on the website.
 - **Print or PDF:** click **Print / Save as PDF** on the website. It prints on one 11×17 landscape page.
 - **Things that rarely change** (your photo, title, company values, footer slogan) are under **Site settings**.
 - **The Seasonal topic section (⑥)** can be anything: Heat Illness in summer, Cold Stress in winter, Severe Weather in spring.
-- **Keyboard shortcut:** Ctrl+S saves.
+- **Keyboard shortcut:** Ctrl+S saves immediately, if you don't want to wait.

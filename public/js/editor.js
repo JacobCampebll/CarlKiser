@@ -60,13 +60,47 @@
     var inner = (window.NL_ICONS || {})[name] || "";
     return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + inner + "</svg>";
   }
+  // ---------------- auto-save ----------------
+  // Every change goes live by itself about 1.5 seconds after typing stops.
+  var saveTimer = null;
+  var SAVE_DELAY = 1500;
+
   function setDirty(v) {
     state.dirty = v;
-    $("save-btn").disabled = !v;
-    $("save-btn").textContent = v ? "Save & publish" : "Saved";
-    $("dirty-note").hidden = !v;
+    if (v) state.saveError = null;
+    updateStatus();
   }
-  function changed() { setDirty(true); schedulePreview(); }
+  function changed() {
+    state.version = (state.version || 0) + 1;
+    setDirty(true);
+    schedulePreview();
+    scheduleSave(SAVE_DELAY);
+  }
+  function scheduleSave(ms) {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(save, ms);
+  }
+  function timeNow(d) { return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+  function updateStatus() {
+    var st = $("save-status");
+    if (!st) return;
+    var cls = "save-status", text;
+    if (state.saveError) { cls += " err"; text = "⚠ Not saved: " + state.saveError + " Retrying…"; }
+    else if (state.needsName) { cls += " err"; text = "⚠ Type an edition name to save."; }
+    else if (state.saving) { cls += " busy"; text = "Saving…"; }
+    else if (state.dirty) { cls += " busy"; text = "Saving soon…"; }
+    else if (state.lastSaved) {
+      cls += " ok";
+      text = "✓ Saved " + timeNow(state.lastSaved) + (state.mode === "settings" ? " · on every newsletter"
+        : state.data && state.data.published === false ? " · draft, not on the website" : " · live on website");
+    } else {
+      cls += " ok";
+      text = state.mode === "edition" && state.data && state.data.published === false
+        ? "✓ All saved · draft, not on the website" : "✓ All saved · changes go live automatically";
+    }
+    st.className = cls;
+    st.textContent = text;
+  }
 
   // ---------------- preview ----------------
   var pvTimer;
@@ -365,8 +399,17 @@
   }
 
   // ---------------- screens ----------------
-  function confirmLeave() {
-    return !state.dirty || confirm("You have unsaved changes. Leave without saving?");
+  // Finish saving, then go somewhere else.
+  function flush() {
+    clearTimeout(saveTimer);
+    if (state.dirty) return save();
+    return state.saving || Promise.resolve();
+  }
+  function leave(go) {
+    flush().then(function () {
+      if (state.dirty && !confirm("Your latest changes couldn't be saved. Leave anyway?")) return;
+      go();
+    });
   }
 
   function drawSidebar() {
@@ -375,7 +418,8 @@
     state.editions.forEach(function (e) {
       var active = state.mode === "edition" && state.slug === e.slug;
       list.appendChild(el("li", {}, [el("button", { type: "button", class: "side-item" + (active ? " active" : ""), onclick: function () {
-        if (confirmLeave()) openEdition(e.slug);
+        if (state.mode === "edition" && state.slug === e.slug) return;
+        leave(function () { openEdition(e.slug); });
       } }, [el("span", { text: e.label }), e.published ? null : el("em", { class: "badge", text: "Draft" })])]));
     });
     $("settings-btn").classList.toggle("active", state.mode === "settings");
@@ -397,6 +441,8 @@
 
   function loadSettings() {
     return api("/api/content?settings").then(function (s) {
+      if (!s.theme) s.theme = {};
+      if (!s.fonts) s.fonts = {};
       state.settings = s;
       state.settingsSaved = JSON.stringify(s);
     });
@@ -405,6 +451,7 @@
   function openEdition(slug) {
     return loadSettings().then(function () { return api("/api/content?edition=" + encodeURIComponent(slug)); }).then(function (ed) {
       state.mode = "edition"; state.slug = slug; state.data = prepareEdition(ed); state.open = {};
+      state.lastSaved = null; state.needsName = false; state.saveError = null;
       setDirty(false);
       drawSidebar();
       drawForm(ed.edition_label || slug, S.edition, "Open a section below to change it. The preview updates as you type.");
@@ -420,6 +467,7 @@
       var p = latest ? api("/api/content?edition=" + latest.slug) : Promise.resolve({});
       return p.then(function (ed) {
         state.previewEdition = ed;
+        state.lastSaved = null; state.needsName = false; state.saveError = null;
         setDirty(false);
         drawSidebar();
         drawForm("Site settings", S.settings, "These appear on every newsletter: header, footer, your photo and title.");
@@ -427,8 +475,8 @@
     }).catch(function (e) { toast(e.message, "err"); });
   }
 
-  function startNextMonth() {
-    if (!confirmLeave()) return;
+  function startNextMonth() { leave(startNextMonthNow); }
+  function startNextMonthNow() {
     var latest = state.editions[0];
     var base = loadSettings().then(function () { return latest ? api("/api/content?edition=" + latest.slug) : {}; });
     base.then(function (ed) {
@@ -440,60 +488,87 @@
       copy.edition_label = monthLabel(copy.date) + " Edition";
       copy.published = false;
       state.mode = "edition"; state.slug = null; state.data = prepareEdition(copy); state.open = { message: true };
-      setDirty(true);
+      state.lastSaved = null; state.needsName = false; state.saveError = null;
       drawSidebar();
       drawForm("New: " + copy.edition_label, S.edition,
-        "This is a copy of last month. Change what's new, then click Save. It's saved as a draft. Tick “Show on website” when it's ready.");
+        "This is a copy of last month, saved as a draft that employees can't see. Change what's new; it saves as you go. Tick “Show on website” when it's ready.");
+      changed();
     }).catch(function (e) { toast(e.message, "err"); });
   }
 
+  function put(body) {
+    return api("/api/content", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  }
+
   function save() {
-    var btn = $("save-btn");
-    btn.disabled = true; btn.textContent = "Saving…";
-    var req;
-    if (state.mode === "settings") {
-      req = api("/api/content", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ settings: state.data }) })
-        .then(function () { state.settings = clone(state.data); state.settingsSaved = JSON.stringify(state.settings); });
+    clearTimeout(saveTimer);
+    if (state.saving) { state.saveAgain = true; return state.saving; }
+    if (!state.dirty) return Promise.resolve();
+
+    var version = state.version, mode = state.mode, req, refreshList = false;
+    if (mode === "settings") {
+      req = put({ settings: state.data }).then(function () {
+        state.settings = clone(state.data); state.settingsSaved = JSON.stringify(state.settings);
+      });
     } else {
-      if (!state.data.edition_label) { toast("Please give this edition a name first.", "err"); setDirty(true); return; }
+      if (!String(state.data.edition_label || "").trim()) { state.needsName = true; updateStatus(); return Promise.resolve(); }
+      state.needsName = false;
       var slug = state.slug;
       if (!slug) {
-        var baseSlug = ((state.data.date || "").slice(0, 7) || "edition") + "-" + slugify(state.data.edition_label.replace(/edition/i, ""));
-        slug = baseSlug.replace(/-+$/, "");
+        var baseSlug = (((state.data.date || "").slice(0, 7) || "edition") + "-" + slugify(state.data.edition_label.replace(/edition/i, ""))).replace(/-+$/, "");
+        slug = baseSlug;
         var n = 2;
         while (state.editions.some(function (e) { return e.slug === slug; })) slug = baseSlug + "-" + n++;
       }
+      var known = state.editions.filter(function (e) { return e.slug === slug; })[0];
+      refreshList = !known || known.label !== state.data.edition_label || known.date !== state.data.date ||
+        known.published !== (state.data.published !== false);
       var settingsChanged = JSON.stringify(state.settings) !== state.settingsSaved;
-      req = api("/api/content", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug: slug, edition: state.data }) })
-        .then(function () {
-          state.slug = slug;
-          if (settingsChanged) {
-            return api("/api/content", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ settings: state.settings }) })
-              .then(function () { state.settingsSaved = JSON.stringify(state.settings); });
-          }
-        })
-        .then(loadIndex);
+      var settingsSnap = JSON.stringify(state.settings);
+      req = put({ slug: slug, edition: state.data }).then(function () {
+        state.slug = slug;
+        $("delete-btn").hidden = false;
+        if (settingsChanged) {
+          return put({ settings: JSON.parse(settingsSnap) }).then(function () { state.settingsSaved = settingsSnap; });
+        }
+      }).then(function () { if (refreshList) return loadIndex(); });
     }
-    req.then(function () {
-      setDirty(false);
+
+    state.saving = req.then(function () {
+      state.saveError = null;
+      state.lastSaved = new Date();
+      if (state.version === version) state.dirty = false;
+      if (mode === "edition") $("form-title").textContent = state.data.edition_label;
       drawSidebar();
-      if (state.mode === "edition") $("form-title").textContent = state.data.edition_label;
-      toast(state.mode === "edition" && state.data.published === false
-        ? "Saved as a draft (not on the website yet)."
-        : "Saved! The website is updated.", "ok");
-    }).catch(function (e) { setDirty(true); toast(e.message, "err"); });
+    }).catch(function (e) {
+      state.saveError = e.message;
+      scheduleSave(5000);
+    }).then(function () {
+      state.saving = null;
+      updateStatus();
+      if (state.saveAgain || (state.dirty && !state.saveError)) { state.saveAgain = false; return save(); }
+    });
+    updateStatus();
+    return state.saving;
   }
 
   function del() {
     if (!state.slug) return;
     if (!confirm("Delete “" + (state.data.edition_label || state.slug) + "” permanently?")) return;
-    api("/api/content?edition=" + encodeURIComponent(state.slug), { method: "DELETE" }).then(function () {
-      toast("Deleted.");
-      setDirty(false);
-      return loadIndex().then(function () {
-        if (state.editions[0]) openEdition(state.editions[0].slug); else openSettings();
-      });
-    }).catch(function (e) { toast(e.message, "err"); });
+    clearTimeout(saveTimer);
+    var slug = state.slug;
+    (state.saving || Promise.resolve())
+      .then(function () {
+        setDirty(false);
+        return api("/api/content?edition=" + encodeURIComponent(slug), { method: "DELETE" });
+      })
+      .then(function () {
+        toast("Deleted.");
+        return loadIndex().then(function () {
+          if (state.editions[0]) openEdition(state.editions[0].slug); else openSettings();
+        });
+      })
+      .catch(function (e) { toast(e.message, "err"); });
   }
 
   function loadIndex() {
@@ -534,30 +609,35 @@
   $("form").addEventListener("change", retitleAll);
 
   // ---------------- start ----------------
-  $("save-btn").addEventListener("click", save);
   $("delete-btn").addEventListener("click", del);
   $("new-btn").addEventListener("click", startNextMonth);
-  $("settings-btn").addEventListener("click", function () { if (confirmLeave()) openSettings(); });
+  $("settings-btn").addEventListener("click", function () { leave(openSettings); });
   $("preview-toggle").addEventListener("click", function () {
     document.body.classList.toggle("show-preview");
     $("preview-toggle").textContent = document.body.classList.contains("show-preview") ? "Back to editing" : "Show preview";
     fitPreview();
   });
-  $("signout-btn").addEventListener("click", function () {
-    if (!confirmLeave()) return;
+  $("signout-btn").addEventListener("click", function () { leave(signOut); });
+  function signOut() {
     fetch("/api/session", { method: "DELETE", credentials: "same-origin" }).finally(function () {
       try { localStorage.removeItem("nl-newsletter-auth"); } catch (e) {}
       location.href = "/login.html";
     });
-  });
+  }
   document.addEventListener("keydown", function (e) {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); if (state.dirty) save(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); flush(); }
   });
-  window.addEventListener("beforeunload", function (e) { if (state.dirty) { e.preventDefault(); e.returnValue = ""; } });
+  window.addEventListener("beforeunload", function (e) {
+    if (state.dirty || state.saving) { flush(); e.preventDefault(); e.returnValue = ""; }
+  });
+  // Save right away when switching to another tab or app.
+  document.addEventListener("visibilitychange", function () { if (document.hidden && state.dirty) flush(); });
 
   Promise.all([api("/api/session"), api("/api/content?settings"), loadIndex()])
     .then(function (r) {
       $("who").textContent = r[0].email;
+      if (!r[1].theme) r[1].theme = {};
+      if (!r[1].fonts) r[1].fonts = {};
       state.settings = r[1];
       state.settingsSaved = JSON.stringify(r[1]);
       $("loading").hidden = true;

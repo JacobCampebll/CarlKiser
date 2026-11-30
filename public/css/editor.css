@@ -74,7 +74,6 @@ details.item > summary { padding: 8px 10px; font-weight: 600; font-size: 14px; }
 .img-grid .img-cell { display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--line); border-radius: 6px; padding: 6px; margin-bottom: 6px; background: #fff; }
 
 .ed-savebar { position: sticky; bottom: 0; display: flex; gap: 8px; justify-content: flex-end; align-items: center; padding: 12px 0 16px; margin-top: 10px; background: linear-gradient(to bottom, rgba(251,252,253,0), #fbfcfd 30%); flex-wrap: wrap; }
-.dirty-note { margin-right: auto; color: var(--orange); font-weight: 700; font-size: 14px; }
 #preview-toggle { display: none; }
 
 .ed-preview { overflow: auto; padding: 12px; background: var(--bg); }
@@ -115,3 +114,8 @@ details.flash > summary { animation: flash 1.6s ease-out; }
 @keyframes flash { 0%, 40% { background: #fff1c2; } 100% { background: transparent; } }
 details.shared { border-color: var(--navy); border-width: 2px; }
 .shared-note { margin: 0 0 10px; font-size: 13px; color: var(--orange); font-weight: 700; }
+/* Auto-save status */
+.save-status { margin-right: auto; font-weight: 700; font-size: 14px; padding: 8px 12px; border-radius: 6px; }
+.save-status.ok { color: var(--green); background: #e8f4ec; }
+.save-status.busy { color: var(--navy); background: #eef1f6; }
+.save-status.err { color: var(--red); background: #fbe9ec; }

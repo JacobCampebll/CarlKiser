@@ -57,7 +57,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--b
 .nl-logo-name { font-size: 46px; font-weight: 700; text-transform: uppercase; }
 .nl-logo-co { font-size: 22px; font-weight: 600; text-transform: uppercase; }
 .nl-logo-inc { grid-column: 2; text-align: center; font-size: 18px; font-weight: 700; color: var(--navy); text-transform: uppercase; letter-spacing: .1em; }
-.nl-logo-img { max-height: 90px; width: auto; height: auto; }
+.nl-logo-img { max-height: 90px; max-width: 260px; width: auto !important; height: auto !important; object-fit: contain; }
 .nl-title { text-align: center; }
 .nl-title h1 { font-size: clamp(30px, 4vw, 58px); color: var(--navy); font-weight: 700; line-height: 1; }
 .nl-title h1 span { color: var(--orange); }
@@ -109,8 +109,9 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--b
 /* Hero */
 .nl-hero { container-type: inline-size; }
 .nl-hero-in { position: relative; display: grid; grid-template-columns: 1fr minmax(260px, 30%); min-height: 220px; background: var(--navy); }
-.nl-hero-img { min-height: 220px; }
-.nl-hero-in > .nl-img-empty { min-height: 220px; }
+/* The photo never sets the banner's size: it fills whatever space the text panel needs (at least 230px). */
+.nl-hero-media { position: relative; min-height: 230px; overflow: hidden; }
+.nl-hero-media > img, .nl-hero-media > .nl-img-empty { position: absolute; inset: 0; width: 100%; height: 100%; }
 .nl-hero-panel { color: #fff; padding: 22px 24px; display: flex; flex-direction: column; justify-content: center; border-left: 8px solid var(--yellow); }
 .nl-hero-kicker { font-family: var(--head); font-size: 22px; }
 .nl-hero-headline { font-family: var(--head); font-weight: 700; font-size: 58px; line-height: 1; color: var(--yellow); text-transform: uppercase; }
@@ -184,10 +185,14 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--b
 .nl-foot-shield { width: 46px !important; height: 46px !important; color: var(--yellow); }
 .nl-foot-name { font-family: var(--script); color: var(--yellow); font-size: 30px; }
 .nl-foot-role { font-size: 14px; }
-.nl-foot-img { overflow: hidden; opacity: .9; }
+.nl-foot-img { position: relative; overflow: hidden; opacity: .9; min-height: 90px; }
+.nl-foot-img > img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .nl-foot-slogan { display: flex; flex-direction: column; justify-content: center; padding: 10px 24px; font-family: var(--head); font-weight: 700; text-transform: uppercase; font-style: italic; font-size: 30px; line-height: 1.05; }
 .nl-foot-slogan span:first-child { color: #fff; }
 .nl-foot-slogan span:last-child { color: var(--yellow); }
+
+/* "Show whole photo": letterbox instead of crop */
+.nl img.nl-contain { background: #eef1f5; }
 
 /* Empty columns collapse */
 .nl-body.no-left { grid-template-columns: 1fr; }
@@ -219,6 +224,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--b
 .nl-spot, .nl-equip, .nl-feature { container-type: inline-size; }
 @container (max-width: 560px) {
   .nl-hero-in { grid-template-columns: 1fr; }
+  .nl-hero-media { min-height: 0; aspect-ratio: 16 / 9; }
   .nl-hero-panel { border-left: 0; border-top: 8px solid var(--yellow); }
   .nl-hero-headline { font-size: 44px; }
   .nl-feature-head h2 { font-size: 24px; }
@@ -250,6 +256,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--b
   .nl-values { flex-wrap: wrap; justify-content: center; }
   .nl-aside, .nl-col-b { grid-template-columns: 1fr; }
   .nl-hero-in { grid-template-columns: 1fr; }
+  .nl-hero-media { min-height: 0; aspect-ratio: 16 / 9; }
   .nl-hero-panel { border-left: 0; border-top: 8px solid var(--yellow); }
   .nl-hero-headline { font-size: 46px; }
   .nl-feature-head h2 { font-size: 26px; }

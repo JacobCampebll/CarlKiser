@@ -250,7 +250,7 @@
       case "group":
         return details(def.label, path, def.fields.map(function (f) { return field(f, obj, path + "." + f.key); }), "section");
       case "image":
-        return el("div", { class: "field" }, [el("label", { text: def.label }), imagePicker(val, set), hint]);
+        return el("div", { class: "field" }, [el("label", { text: def.label }), imagePicker(val, set, def.ratio), hint]);
       case "images":
         return el("div", { class: "field" }, [el("label", { text: def.label }), imagesList(obj, def), hint]);
       case "strings":
@@ -278,11 +278,38 @@
     return d;
   }
 
-  function imagePicker(val, set) {
+  // Photo picker. With a frame shape (ratio), the thumbnail shows exactly what will appear on the
+  // newsletter; click it to choose which part of the photo stays in view.
+  function imagePicker(val, set, ratio) {
+    var IM = window.NL_IMAGE;
     var box = el("div", { class: "img-pick" });
     function draw(v) {
       box.innerHTML = "";
-      box.appendChild(v ? el("img", { src: v, alt: "" }) : el("div", { class: "img-none", text: "No photo" }));
+      var o = v ? IM.parse(v) : null;
+      if (!o) {
+        box.appendChild(el("div", { class: "img-none", text: "No photo" }));
+      } else if (!ratio) {
+        box.appendChild(el("img", { class: "img-thumb-plain", src: o.url, alt: "" }));
+      } else {
+        var r = ratio.split("/").map(Number), wide = r[0] / r[1] >= 1;
+        var frame = el("div", { class: "img-frame", title: "Click the part of the photo that should stay in view",
+          style: "aspect-ratio:" + ratio + ";" + (wide ? "width:210px" : "height:170px") });
+        var pic = el("img", { src: o.url, alt: "", style: "object-position:" + o.x + "% " + o.y + "%;object-fit:" + (o.contain ? "contain" : "cover") });
+        var dot = el("span", { class: "img-dot", style: "left:" + o.x + "%;top:" + o.y + "%" });
+        frame.appendChild(pic);
+        if (!o.contain) frame.appendChild(dot);
+        frame.addEventListener("click", function (e) {
+          if (o.contain) return;
+          var b = frame.getBoundingClientRect();
+          o.x = Math.max(0, Math.min(100, Math.round((e.clientX - b.left) / b.width * 100)));
+          o.y = Math.max(0, Math.min(100, Math.round((e.clientY - b.top) / b.height * 100)));
+          set(IM.build(o)); draw(IM.build(o));
+        });
+        box.appendChild(el("div", { class: "img-frame-wrap" }, [
+          frame,
+          el("div", { class: "img-tip", text: o.contain ? "Whole photo shown" : "Click the photo to choose what stays in view" })
+        ]));
+      }
       var input = el("input", { type: "file", accept: "image/*", hidden: true, onchange: function (e) {
         var f = e.target.files[0];
         if (!f) return;
@@ -291,7 +318,16 @@
       box.appendChild(el("div", { class: "img-actions" }, [
         input,
         el("button", { type: "button", class: "btn", text: v ? "Change photo" : "Upload photo", onclick: function () { input.click(); } }),
-        v ? el("button", { type: "button", class: "btn btn-quiet", text: "Remove", onclick: function () { set(""); draw(""); } }) : null
+        v ? el("button", { type: "button", class: "btn btn-quiet", text: "Remove", onclick: function () { set(""); draw(""); } }) : null,
+        v && ratio ? el("label", { class: "img-fit" }, [
+          el("input", { type: "checkbox", checked: o.contain, onchange: function (e) {
+            o.contain = e.target.checked; set(IM.build(o)); draw(IM.build(o));
+          } }),
+          " Show whole photo (no cropping)"
+        ]) : null,
+        v && ratio && !o.contain && (o.x !== 50 || o.y !== 50) ? el("button", { type: "button", class: "btn btn-quiet", text: "Re-center", onclick: function () {
+          o.x = 50; o.y = 50; set(IM.build(o)); draw(IM.build(o));
+        } }) : null
       ]));
     }
     draw(val);
@@ -381,7 +417,7 @@
       wrap.innerHTML = "";
       arr.forEach(function (v, i) {
         wrap.appendChild(el("div", { class: "img-cell" }, [
-          imagePicker(v, function (nv) { if (nv) arr[i] = nv; else { arr.splice(i, 1); draw(); } changed(); }),
+          imagePicker(v, function (nv) { if (nv) arr[i] = nv; else { arr.splice(i, 1); draw(); } changed(); }, def.ratio),
           rowTools(arr, i, draw)
         ]));
       });

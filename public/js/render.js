@@ -84,14 +84,38 @@
     return css.join(";");
   }
 
+  function parseImage(src) {
+    var parts = String(src || "").split("#");
+    var o = { url: parts[0], x: 50, y: 50, contain: false };
+    (parts[1] || "").split("&").forEach(function (kv) {
+      var p = kv.split("=");
+      if (p[0] === "fp") {
+        var xy = (p[1] || "").split(",").map(Number);
+        if (xy.length === 2 && xy.every(function (n) { return isFinite(n) && n >= 0 && n <= 100; })) { o.x = xy[0]; o.y = xy[1]; }
+      }
+      if (p[0] === "fit" && p[1] === "contain") o.contain = true;
+    });
+    return o;
+  }
+  function buildImage(o) {
+    var frag = [];
+    if (o.x !== 50 || o.y !== 50) frag.push("fp=" + Math.round(o.x) + "," + Math.round(o.y));
+    if (o.contain) frag.push("fit=contain");
+    return o.url + (frag.length ? "#" + frag.join("&") : "");
+  }
+
   function render(settings, ed, opts) {
     settings = settings || {};
     ed = ed || {};
     opts = opts || {};
     var asset = opts.asset || function (p) { return p; };
+    // Photos always fill a fixed frame. "#fp=x,y" picks what stays in view; "&fit=contain" shows the whole photo.
     function img(src, alt, cls) {
       if (!src) return '<div class="nl-img-empty ' + (cls || "") + '">Add a photo</div>';
-      return '<img class="' + (cls || "") + '" src="' + esc(asset(src)) + '" alt="' + esc(alt || "") + '">';
+      var o = parseImage(src);
+      var style = "object-position:" + o.x + "% " + o.y + "%" + (o.contain ? ";object-fit:contain" : "");
+      return '<img class="' + (cls || "") + (o.contain ? " nl-contain" : "") + '" src="' + esc(asset(o.url)) +
+        '" alt="' + esc(alt || "") + '" style="' + style + '">';
     }
 
     // ---------- Section builders (return "" when a section is empty/hidden) ----------
@@ -99,7 +123,7 @@
       hero: function () {
         var hero = ed.hero || {};
         if (!hero.image && !hero.headline && !hero.text) return "";
-        return '<section class="nl-hero" data-edit="hero"><div class="nl-hero-in">' + img(hero.image, hero.headline, "nl-hero-img") +
+        return '<section class="nl-hero" data-edit="hero"><div class="nl-hero-in"><div class="nl-hero-media">' + img(hero.image, hero.headline, "nl-hero-img") + "</div>" +
           '<div class="nl-hero-panel"><div class="nl-hero-kicker">' + esc(hero.kicker) + "</div>" +
           '<div class="nl-hero-headline">' + esc(hero.headline) + "</div>" +
           '<div class="nl-hero-sub">' + esc(hero.subhead) + "</div>" +
@@ -268,7 +292,7 @@
     var topH = column(cols.top), leftH = column(cols.left), midH = column(cols.middle), rightH = column(cols.right);
 
     var logo = settings.logo
-      ? '<img class="nl-logo-img" src="' + esc(asset(settings.logo)) + '" alt="' + esc(settings.company_name) + '">'
+      ? '<img class="nl-logo-img" src="' + esc(asset(parseImage(settings.logo).url)) + '" alt="' + esc(settings.company_name) + '">'
       : '<div class="nl-logo-text"><span class="nl-logo-the">' + esc(pick(settings.logo_text_left, "The")) + "</span>" +
         '<span class="nl-logo-name">' + esc(pick(settings.logo_text_main, "Allen")) + "</span>" +
         '<span class="nl-logo-co">' + esc(pick(settings.logo_text_right, "Co.")) + "</span>" +
@@ -317,5 +341,6 @@
   }
 
   window.NL_render = render;
+  window.NL_IMAGE = { parse: parseImage, build: buildImage };
   window.NL_LAYOUT = { DEFAULT: DEFAULT_LAYOUT, NAMES: BLOCK_NAMES, COLORS: COLORS, THEME: DEFAULT_THEME, FONTS: FONTS };
 })();

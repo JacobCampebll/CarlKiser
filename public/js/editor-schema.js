@@ -52,7 +52,7 @@
     ] },
 
     { key: "hero", label: "① Top banner photo", type: "section", fields: [
-      { key: "image", label: "Wide photo", type: "image", hint: "A wide, landscape photo works best." },
+      { key: "image", label: "Wide photo", type: "image", ratio: "18/5", hint: "Any photo works. It's cropped to fit the banner." },
       { key: "kicker", label: "Small line", type: "string" },
       { key: "headline", label: "Big yellow word", type: "string" },
       { key: "subhead", label: "Line under the big word", type: "string" },
@@ -77,7 +77,7 @@
       { key: "title", label: "Title", type: "string", hint: "e.g. Work Zone Awareness. Clear it to hide this section." },
       { key: "subtitle", label: "Subtitle (yellow)", type: "string" },
       { key: "cards", label: "Photo cards", type: "list", itemName: "card", titleKey: "title", hint: "4 or 5 cards look best.", fields: [
-        { key: "image", label: "Photo", type: "image" }, icon,
+        { key: "image", label: "Photo", type: "image", ratio: "6/5" }, icon,
         { key: "title", label: "Title", type: "string" }, { key: "text", label: "Description", type: "text", rows: 3 }
       ] },
       { key: "banner", label: "Yellow banner message", type: "string" }
@@ -97,7 +97,7 @@
     { key: "spotlight", label: "⑥ Seasonal topic (red), e.g. Heat, Cold Stress", type: "section", fields: [
       icon,
       { key: "title", label: "Title", type: "string", hint: "Clear it to hide this section." },
-      { key: "image", label: "Tall photo", type: "image" },
+      { key: "image", label: "Photo (tall frame)", type: "image", ratio: "3/5" },
       { key: "list1_title", label: "First list heading", type: "string" },
       { key: "list1", label: "First list", type: "list", itemName: "line", titleKey: "text", fields: [
         icon, { key: "text", label: "Text", type: "string" }
@@ -110,7 +110,7 @@
     { key: "equipment", label: "⑦ Reminder section (blue), e.g. Equipment", type: "section", fields: [
       icon,
       { key: "title", label: "Title", type: "string", hint: "Clear it to hide this section." },
-      { key: "images", label: "Photos (up to 4)", type: "images" },
+      { key: "images", label: "Photos (up to 4)", type: "images", ratio: "1/1" },
       { key: "checklist", label: "Checklist", type: "strings", itemName: "checklist item" },
       iconField("check_icon", "Checklist icon", "circle-check", true)
     ] },
@@ -140,7 +140,7 @@
           { key: "title", label: "Title", type: "string" },
           { key: "color", label: "Color", type: "select", options: COLOR_OPTIONS, default: "navy" },
           iconField("icon", "Title bar icon", "none", true),
-          { key: "image", label: "Photo (optional)", type: "image" },
+          { key: "image", label: "Photo (optional)", type: "image", ratio: "4/3" },
           { key: "subtitle", label: "Heading inside the box (optional)", type: "string" },
           { key: "text", label: "Text", type: "text", rows: 4, hint: "Leave a blank line between paragraphs." },
           { key: "bullets", label: "List (optional)", type: "strings", itemName: "line" },
@@ -170,11 +170,11 @@
       { key: "desk_label", label: "Label above the name", type: "string", default: "From the desk of" },
       { key: "manager_name", label: "Name", type: "string" },
       { key: "manager_title", label: "Job title", type: "string" },
-      { key: "manager_photo", label: "Photo", type: "image" }
+      { key: "manager_photo", label: "Photo", type: "image", ratio: "1/1" }
     ] },
     { key: "_footer", label: "Footer (bottom of the page)", type: "group", fields: [
       iconField("footer_icon", "Icon next to the name", "shield-check", true),
-      { key: "footer_image", label: "Footer photo", type: "image" },
+      { key: "footer_image", label: "Footer photo", type: "image", ratio: "7/1" },
       { key: "footer_slogan_line1", label: "Slogan, line 1 (white)", type: "string" },
       { key: "footer_slogan_line2", label: "Slogan, line 2 (yellow)", type: "string" }
     ] },

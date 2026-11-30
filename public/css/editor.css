@@ -158,3 +158,4 @@ details.history { border-color: #c9d2df; }
 .preview-head .preview-label { margin: 0; }
 .ed-preview.is-old .preview-label { color: var(--orange); font-weight: 700; }
 .ed-preview.is-old #preview-inner { outline: 4px dashed var(--orange); outline-offset: 2px; }
+.shared-custom { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; background: #fff4e5; border: 1px solid #f3c08a; border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; font-size: 13px; color: var(--ink); }

@@ -76,7 +76,42 @@
     if (v) state.saveError = null;
     updateStatus();
   }
+  // Work out which header/footer fields this edition has changed from Site settings.
+  var IGNORE = { updated_by: 1, updated_at: 1, version: 1 };
+  function emptyish(v) { return v == null || v === "" || (typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length); }
+  function syncOverrides() {
+    if (state.mode !== "edition" || !state.sharedEff) return;
+    var eff = state.sharedEff, base = state.settings, out = {};
+    Object.keys(eff).forEach(function (k) {
+      if (IGNORE[k]) return;
+      if (k === "theme" || k === "fonts") {
+        var sub = {}, b = base[k] || {};
+        Object.keys(eff[k] || {}).forEach(function (x) {
+          if (!emptyish(eff[k][x]) && eff[k][x] !== b[x]) sub[x] = eff[k][x];
+        });
+        if (Object.keys(sub).length) out[k] = sub;
+      } else if (JSON.stringify(eff[k]) !== JSON.stringify(base[k]) && !(emptyish(eff[k]) && emptyish(base[k]))) {
+        out[k] = clone(eff[k]);
+      }
+    });
+    if (Object.keys(out).length) state.data.overrides = out; else delete state.data.overrides;
+    updateCustomBanner();
+  }
+  function updateCustomBanner() {
+    var box = $("shared-custom");
+    if (!box) return;
+    var names = state.mode === "edition" ? overrideNames() : [];
+    box.hidden = !names.length;
+    $("shared-custom-text").textContent = "Customized for this edition: " + names.join(", ");
+  }
+  function overrideNames() {
+    var labels = {};
+    (function walk(defs) { defs.forEach(function (d) { if (d.fields && d.type === "group") walk(d.fields); labels[d.key] = d.label; }); })(S.settings);
+    return Object.keys(state.data.overrides || {}).map(function (k) { return labels[k] || k; });
+  }
+
   function changed() {
+    syncOverrides();
     if (state.previewing) { state.previewing = null; drawVersions(); }
     state.version = (state.version || 0) + 1;
     setDirty(true);
@@ -118,15 +153,20 @@
   // ---------------- preview ----------------
   var pvTimer;
   function schedulePreview() { clearTimeout(pvTimer); pvTimer = setTimeout(renderPreview, 120); }
+  function withoutOverrides(ed) {
+    var c = clone(ed || {}) || {};
+    delete c.overrides;
+    return c;
+  }
   function renderPreview() {
     var html;
     $("preview-label").textContent = state.previewing ? "Previewing v" + state.previewing.n + " (not the current version)" : "Live preview";
     $("preview-back").hidden = !state.previewing;
     $("preview").classList.toggle("is-old", !!state.previewing);
     if (state.previewing) html = state.mode === "settings"
-      ? window.NL_render(state.previewing.data, state.previewEdition || {})
+      ? window.NL_render(state.previewing.data, withoutOverrides(state.previewEdition))
       : window.NL_render(state.settings, state.previewing.data);
-    else if (state.mode === "settings") html = window.NL_render(state.data, state.previewEdition || {});
+    else if (state.mode === "settings") html = window.NL_render(state.data, withoutOverrides(state.previewEdition));
     else html = window.NL_render(state.settings, state.data);
     $("preview-inner").innerHTML = html;
     fitPreview();
@@ -300,10 +340,22 @@
         if (!obj[def.key] || typeof obj[def.key] !== "object") obj[def.key] = {};
         return details(def.label, path, [hint].concat(def.fields.map(function (f) { return field(f, obj[def.key], path + "." + f.key); })), "section");
       case "shared":
-        if (!state.settings.theme) state.settings.theme = {};
-        if (!state.settings.fonts) state.settings.fonts = {};
-        return details(def.label, path, [el("p", { class: "shared-note", text: "Changes here show on every newsletter, old and new. Earlier versions: Site settings → Version history." })]
-          .concat(S.settings.map(function (f) { return field(f, state.settings, path + "." + f.key); })), "section shared");
+        // Edit a working copy of "Site settings + this edition's changes". Only the fields that end up
+        // different from Site settings are saved, on the edition (see syncOverrides).
+        state.sharedEff = clone(window.NL_effectiveSettings(state.settings, state.data));
+        if (!state.sharedEff.theme) state.sharedEff.theme = {};
+        if (!state.sharedEff.fonts) state.sharedEff.fonts = {};
+        var top = [el("p", { class: "shared-note", text: "Changes here are for this edition only. To change every edition, use Site settings." }),
+          el("div", { class: "shared-custom", id: "shared-custom", hidden: true }, [
+            el("span", { id: "shared-custom-text" }),
+            el("button", { type: "button", class: "btn btn-small", text: "Reset to Site settings", onclick: function () {
+              if (!confirm("Undo this edition's header, footer and photo changes and use Site settings instead?")) return;
+              state.sharedEff = clone(state.settings);
+              changed(); refreshForm();
+            } })
+          ])];
+        setTimeout(updateCustomBanner, 0);
+        return details(def.label, path, top.concat(S.settings.map(function (f) { return field(f, state.sharedEff, path + "." + f.key); })), "section shared");
     }
     return null;
   }
@@ -736,8 +788,6 @@
       var known = state.editions.filter(function (e) { return e.slug === slug; })[0];
       refreshList = !known || known.label !== state.data.edition_label || known.date !== state.data.date ||
         known.published !== (state.data.published !== false);
-      var settingsChanged = JSON.stringify(state.settings) !== state.settingsSaved;
-      var settingsSnap = JSON.stringify(state.settings);
       var editionSnap = JSON.stringify(state.data);
       var editionChanged = !state.slug || editionSnap !== state.editionSaved;
       var editionReq = editionChanged
@@ -752,12 +802,6 @@
           if (res.version !== prevVersion || state.historyOpen) loadVersions();
         }
         $("delete-btn").hidden = false;
-        if (settingsChanged) {
-          return put({ settings: JSON.parse(settingsSnap), session: state.session }).then(function (r) {
-            state.settings.version = r.version;
-            state.settingsSaved = JSON.stringify(state.settings);
-          });
-        }
       }).then(function () { if (refreshList) return loadIndex(); });
     }
 

@@ -195,7 +195,7 @@
   // Show the shared parts inside every newsletter too, right after "Show on website".
   edition.splice(3, 0, {
     key: "_shared", type: "shared",
-    label: "Header, footer & Carl's photo (same on every issue)"
+    label: "Header, footer & Carl's photo (this edition)"
   });
 
   // Character limits: roughly the size of the original newsletter's text, with room to spare,

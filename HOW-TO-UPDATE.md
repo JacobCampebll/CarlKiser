@@ -35,8 +35,13 @@ Open **Version history** at the top of any newsletter to see every version, who 
 - **Preview** shows an older version in the preview pane (with an orange "Previewing" label). **Back to current version** returns.
 - **Restore** puts an older version back on the website. It's added as a new version, so nothing is ever lost.
 
-The **header, footer, your photo, colors and fonts** have their own history too: open **Site settings → Version history**.
-It works the same way, whether you change them in Site settings or in the "Header, footer & Carl's photo" section inside a newsletter.
+## Header, footer & your photo: this edition vs. every edition
+
+- **Inside a newsletter**, the **Header, footer & Carl's photo (this edition)** section changes **that edition only**. Past editions keep the header and footer they had.
+  A note shows what you've customized for that edition, with **Reset to Site settings** to undo it.
+- **Site settings** are the defaults for every edition. A change there shows on every edition that hasn't customized that same thing.
+- **+ Start next edition** carries over the last edition's customized header and footer, so you only change what's new.
+- Site settings have their own history: **Site settings → Version history**. An edition's header and footer changes are part of that edition's own version history.
 
 ## Move sections around
 
@@ -63,7 +68,7 @@ Each color has a **Reset** button that puts back the original.
 - **Fixing mistakes:** click any newsletter in the left-hand list and change it. It saves automatically.
 - **Old issues are kept.** Employees can pick any past edition from the **Edition** menu on the website.
 - **Print or PDF:** click **Print / Save as PDF** on the website. It prints on one 11×17 landscape page.
-- **Things that rarely change** (your photo, title, company values, footer slogan) are under **Site settings**.
+- **Defaults for every edition** (your photo, title, company values, footer slogan, colors, fonts) are under **Site settings**.
 - **The Seasonal topic section (⑥)** can be anything: Heat Illness in summer, Cold Stress in winter, Severe Weather in spring.
 - **Character limits:** text boxes show a counter like **34 / 40**. It turns orange when you're close and red at the limit, and then it stops taking more letters. The limits keep every box the same size as the original newsletter. If something doesn't fit, shorten the wording.
 - **Keyboard shortcut:** Ctrl+S saves immediately, if you don't want to wait.

@@ -104,9 +104,29 @@
     return o.url + (frag.length ? "#" + frag.join("&") : "");
   }
 
+  // An edition can change header/footer/Carl's info just for itself ("overrides").
+  // Anything it doesn't change comes from Site settings.
+  function effectiveSettings(settings, ed) {
+    var o = ed && ed.overrides;
+    if (!o || typeof o !== "object") return settings;
+    var r = {};
+    Object.keys(settings).forEach(function (k) { r[k] = settings[k]; });
+    Object.keys(o).forEach(function (k) {
+      if ((k === "theme" || k === "fonts") && o[k] && typeof o[k] === "object") {
+        var m = {};
+        Object.keys(settings[k] || {}).forEach(function (x) { m[x] = settings[k][x]; });
+        Object.keys(o[k]).forEach(function (x) { m[x] = o[k][x]; });
+        r[k] = m;
+      } else {
+        r[k] = o[k];
+      }
+    });
+    return r;
+  }
+
   function render(settings, ed, opts) {
-    settings = settings || {};
     ed = ed || {};
+    settings = effectiveSettings(settings || {}, ed);
     opts = opts || {};
     var asset = opts.asset || function (p) { return p; };
     // Photos always fill a fixed frame. "#fp=x,y" picks what stays in view; "&fit=contain" shows the whole photo.
@@ -342,5 +362,6 @@
 
   window.NL_render = render;
   window.NL_IMAGE = { parse: parseImage, build: buildImage };
+  window.NL_effectiveSettings = effectiveSettings;
   window.NL_LAYOUT = { DEFAULT: DEFAULT_LAYOUT, NAMES: BLOCK_NAMES, COLORS: COLORS, THEME: DEFAULT_THEME, FONTS: FONTS };
 })();

@@ -59,7 +59,7 @@
       { key: "text", label: "Short message", type: "text" }
     ] },
 
-    { key: "message", label: "② Message from Carl", type: "section", fields: [
+    { key: "message", label: "② Message from Carl", type: "section", hint: "Carl's name, title and photo are in “Header, footer & Carl's photo” above.", fields: [
       { key: "body", label: "Your message", type: "text", rows: 8, hint: "Leave a blank line between paragraphs." },
       { key: "highlight", label: "Highlighted quote (orange)", type: "text", rows: 3 }
     ] },
@@ -150,29 +150,34 @@
     ] }
   ];
 
+  // Shared by every issue. Grouped the way it appears on the page.
   var settings = [
-    { key: "company_name", label: "Company name", type: "string" },
-    { key: "logo", label: "Company logo picture (optional)", type: "image", hint: "Upload a logo picture, or leave empty to use the text logo below." },
-    { key: "_logo", label: "Text logo", type: "group", fields: [
-      { key: "logo_text_left", label: "Small word, left", type: "string", default: "The" },
-      { key: "logo_text_main", label: "Big word", type: "string", default: "Allen" },
-      { key: "logo_text_right", label: "Small word, right", type: "string", default: "Co." },
-      { key: "logo_text_under", label: "Word underneath", type: "string", default: "Inc" }
+    { key: "_header", label: "Header (top of the page)", type: "group", fields: [
+      { key: "company_name", label: "Company name", type: "string" },
+      { key: "logo", label: "Company logo picture (optional)", type: "image", hint: "Upload a logo picture, or leave empty to use the text logo below." },
+      { key: "logo_text_left", label: "Text logo: small word, left", type: "string", default: "The" },
+      { key: "logo_text_main", label: "Text logo: big word", type: "string", default: "Allen" },
+      { key: "logo_text_right", label: "Text logo: small word, right", type: "string", default: "Co." },
+      { key: "logo_text_under", label: "Text logo: word underneath", type: "string", default: "Inc" },
+      { key: "newsletter_title", label: "Newsletter title (blue part)", type: "string" },
+      { key: "newsletter_title_accent", label: "Newsletter title (orange part)", type: "string" },
+      { key: "tagline", label: "Tagline", type: "string" },
+      { key: "values", label: "Company values (top right)", type: "list", itemName: "value", titleKey: "title", fields: [
+        icon, { key: "title", label: "Title", type: "string" }, { key: "text", label: "Text", type: "string" }
+      ] }
     ] },
-    { key: "newsletter_title", label: "Newsletter title (blue part)", type: "string" },
-    { key: "newsletter_title_accent", label: "Newsletter title (orange part)", type: "string" },
-    { key: "tagline", label: "Tagline", type: "string" },
-    { key: "manager_name", label: "Your name", type: "string" },
-    { key: "manager_title", label: "Your job title", type: "string" },
-    { key: "manager_photo", label: "Your photo", type: "image" },
-    { key: "desk_label", label: "Label above your name", type: "string", default: "From the desk of" },
-    { key: "values", label: "Company values (top right)", type: "list", itemName: "value", titleKey: "title", fields: [
-      icon, { key: "title", label: "Title", type: "string" }, { key: "text", label: "Text", type: "string" }
+    { key: "_carl", label: "From the desk of: Carl's name, title & photo", type: "group", fields: [
+      { key: "desk_label", label: "Label above the name", type: "string", default: "From the desk of" },
+      { key: "manager_name", label: "Name", type: "string" },
+      { key: "manager_title", label: "Job title", type: "string" },
+      { key: "manager_photo", label: "Photo", type: "image" }
     ] },
-    { key: "footer_image", label: "Footer photo", type: "image" },
-    { key: "footer_slogan_line1", label: "Footer slogan, line 1", type: "string" },
-    { key: "footer_slogan_line2", label: "Footer slogan, line 2 (yellow)", type: "string" },
-    iconField("footer_icon", "Footer icon (next to your name)", "shield-check", true),
+    { key: "_footer", label: "Footer (bottom of the page)", type: "group", fields: [
+      iconField("footer_icon", "Icon next to the name", "shield-check", true),
+      { key: "footer_image", label: "Footer photo", type: "image" },
+      { key: "footer_slogan_line1", label: "Slogan, line 1 (white)", type: "string" },
+      { key: "footer_slogan_line2", label: "Slogan, line 2 (yellow)", type: "string" }
+    ] },
     { key: "theme", label: "Colors", type: "section", fields: [
       { key: "navy", label: "Navy blue (headers, footer)", type: "color", default: "#13294b" },
       { key: "orange", label: "Orange", type: "color", default: "#e25b10" },
@@ -183,9 +188,15 @@
     { key: "fonts", label: "Fonts", type: "section", fields: [
       { key: "head", label: "Headings", type: "select", options: FONT_OPTS("head"), default: "Oswald" },
       { key: "body", label: "Body text", type: "select", options: FONT_OPTS("body"), default: "Source Sans 3" },
-      { key: "script", label: "Your signature", type: "select", options: FONT_OPTS("script"), default: "Kaushan Script" }
+      { key: "script", label: "Signature (Carl's name)", type: "select", options: FONT_OPTS("script"), default: "Kaushan Script" }
     ] }
   ];
+
+  // Show the shared parts inside every newsletter too, right after "Show on website".
+  edition.splice(3, 0, {
+    key: "_shared", type: "shared",
+    label: "Header, footer & Carl's photo (same on every issue)"
+  });
 
   window.NL_SCHEMA = { ICONS: ICONS, edition: edition, settings: settings };
 })();

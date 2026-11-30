@@ -106,3 +106,12 @@ details.item > summary { padding: 8px 10px; font-weight: 600; font-size: 14px; }
 [hidden] { display: none !important; }
 .color-row { display: flex; gap: 8px; align-items: center; }
 .color-row input[type=color] { width: 64px; height: 38px; padding: 2px; border: 1px solid #b8c0cc; border-radius: 6px; background: #fff; cursor: pointer; }
+/* Click-to-edit preview */
+#preview-inner { pointer-events: auto; }
+#preview-inner [data-edit] { cursor: pointer; transition: outline-color .15s; outline: 3px solid transparent; outline-offset: -3px; }
+#preview-inner [data-edit]:hover { outline-color: rgba(242, 183, 5, .9); }
+#preview-inner [data-edit] [data-edit]:hover { outline-color: rgba(226, 91, 16, .9); }
+details.flash > summary { animation: flash 1.6s ease-out; }
+@keyframes flash { 0%, 40% { background: #fff1c2; } 100% { background: transparent; } }
+details.shared { border-color: var(--navy); border-width: 2px; }
+.shared-note { margin: 0 0 10px; font-size: 13px; color: var(--orange); font-weight: 700; }

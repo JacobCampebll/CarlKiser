@@ -225,13 +225,18 @@
         return el("div", { class: "field" }, [el("label", { text: def.label }), hint, objectList(obj, def, path)]);
       case "section":
         if (!obj[def.key] || typeof obj[def.key] !== "object") obj[def.key] = {};
-        return details(def.label, path, def.fields.map(function (f) { return field(f, obj[def.key], path + "." + f.key); }), "section");
+        return details(def.label, path, [hint].concat(def.fields.map(function (f) { return field(f, obj[def.key], path + "." + f.key); })), "section");
+      case "shared":
+        if (!state.settings.theme) state.settings.theme = {};
+        if (!state.settings.fonts) state.settings.fonts = {};
+        return details(def.label, path, [el("p", { class: "shared-note", text: "Changes here show on every newsletter, old and new." })]
+          .concat(S.settings.map(function (f) { return field(f, state.settings, path + "." + f.key); })), "section shared");
     }
     return null;
   }
 
   function details(title, path, kids, cls, extraHead) {
-    var d = el("details", { class: cls || "", open: !!state.open[path] });
+    var d = el("details", { class: cls || "", open: !!state.open[path], "data-path": path });
     d.addEventListener("toggle", function () { state.open[path] = d.open; });
     var sum = el("summary", {}, [el("span", { class: "sum-title", text: title })].concat(extraHead || []));
     d.appendChild(sum);
@@ -380,7 +385,7 @@
     var form = $("form");
     form.innerHTML = "";
     $("form-title").textContent = title;
-    $("form-note").textContent = note || "";
+    $("form-note").textContent = (note || "") + " Tip: click any part of the preview to jump to it.";
     state.schema = schema;
     state.retitlers = [];
     schema.forEach(function (def) { form.appendChild(field(def, state.data, def.key)); });
@@ -390,8 +395,15 @@
     $("editor-main").scrollTop = 0;
   }
 
+  function loadSettings() {
+    return api("/api/content?settings").then(function (s) {
+      state.settings = s;
+      state.settingsSaved = JSON.stringify(s);
+    });
+  }
+
   function openEdition(slug) {
-    return api("/api/content?edition=" + encodeURIComponent(slug)).then(function (ed) {
+    return loadSettings().then(function () { return api("/api/content?edition=" + encodeURIComponent(slug)); }).then(function (ed) {
       state.mode = "edition"; state.slug = slug; state.data = prepareEdition(ed); state.open = {};
       setDirty(false);
       drawSidebar();
@@ -418,7 +430,7 @@
   function startNextMonth() {
     if (!confirmLeave()) return;
     var latest = state.editions[0];
-    var base = latest ? api("/api/content?edition=" + latest.slug) : Promise.resolve({});
+    var base = loadSettings().then(function () { return latest ? api("/api/content?edition=" + latest.slug) : {}; });
     base.then(function (ed) {
       var copy = clone(ed) || {};
       delete copy.updated_by; delete copy.updated_at;
@@ -441,7 +453,7 @@
     var req;
     if (state.mode === "settings") {
       req = api("/api/content", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ settings: state.data }) })
-        .then(function () { state.settings = clone(state.data); });
+        .then(function () { state.settings = clone(state.data); state.settingsSaved = JSON.stringify(state.settings); });
     } else {
       if (!state.data.edition_label) { toast("Please give this edition a name first.", "err"); setDirty(true); return; }
       var slug = state.slug;
@@ -451,8 +463,16 @@
         var n = 2;
         while (state.editions.some(function (e) { return e.slug === slug; })) slug = baseSlug + "-" + n++;
       }
+      var settingsChanged = JSON.stringify(state.settings) !== state.settingsSaved;
       req = api("/api/content", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug: slug, edition: state.data }) })
-        .then(function () { state.slug = slug; return loadIndex(); });
+        .then(function () {
+          state.slug = slug;
+          if (settingsChanged) {
+            return api("/api/content", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ settings: state.settings }) })
+              .then(function () { state.settingsSaved = JSON.stringify(state.settings); });
+          }
+        })
+        .then(loadIndex);
     }
     req.then(function () {
       setDirty(false);
@@ -479,6 +499,34 @@
   function loadIndex() {
     return api("/api/content?index&all=1").then(function (list) { state.editions = list; drawSidebar(); });
   }
+
+  // Click any part of the preview to jump to its fields.
+  function openPath(path) {
+    if (path === "_basics") {
+      if (state.mode !== "edition") return;
+      $("editor-main").scrollTo({ top: 0, behavior: "smooth" });
+      var f = $("f-edition-label"); if (f) f.focus();
+      return;
+    }
+    if (state.mode === "settings") {
+      if (path.indexOf("_shared.") !== 0) { toast("That part is edited inside each newsletter. Pick one on the left."); return; }
+      path = path.slice("_shared.".length);
+    }
+    var parts = path.split("."), acc = [];
+    parts.forEach(function (p) { acc.push(p); state.open[acc.join(".")] = true; });
+    refreshForm();
+    var target = document.querySelector('#form details[data-path="' + path + '"]');
+    if (!target) return;
+    document.body.classList.remove("show-preview");
+    $("preview-toggle").textContent = "Show preview";
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    target.classList.add("flash");
+    setTimeout(function () { target.classList.remove("flash"); }, 1600);
+  }
+  $("preview-inner").addEventListener("click", function (e) {
+    var hit = e.target.closest("[data-edit]");
+    if (hit) { e.preventDefault(); openPath(hit.getAttribute("data-edit")); }
+  });
 
   // Keep list headings (and layout names of renamed boxes) up to date.
   function retitleAll() { (state.retitlers || []).forEach(function (f) { f(); }); }
@@ -511,6 +559,7 @@
     .then(function (r) {
       $("who").textContent = r[0].email;
       state.settings = r[1];
+      state.settingsSaved = JSON.stringify(r[1]);
       $("loading").hidden = true;
       if (state.editions[0]) return openEdition(state.editions[0].slug);
       return openSettings();

@@ -99,7 +99,7 @@
       hero: function () {
         var hero = ed.hero || {};
         if (!hero.image && !hero.headline && !hero.text) return "";
-        return '<section class="nl-hero"><div class="nl-hero-in">' + img(hero.image, hero.headline, "nl-hero-img") +
+        return '<section class="nl-hero" data-edit="hero"><div class="nl-hero-in">' + img(hero.image, hero.headline, "nl-hero-img") +
           '<div class="nl-hero-panel"><div class="nl-hero-kicker">' + esc(hero.kicker) + "</div>" +
           '<div class="nl-hero-headline">' + esc(hero.headline) + "</div>" +
           '<div class="nl-hero-sub">' + esc(hero.subhead) + "</div>" +
@@ -108,10 +108,10 @@
 
       desk: function () {
         var msg = ed.message || {};
-        var h = '<section class="nl-desk"><div class="nl-desk-tab">' + esc(pick(settings.desk_label, "From the desk of")) + "</div>";
+        var h = '<section class="nl-desk" data-edit="message"><div data-edit="_shared._carl"><div class="nl-desk-tab">' + esc(pick(settings.desk_label, "From the desk of")) + "</div>";
         h += '<div class="nl-desk-name">' + esc(settings.manager_name) + "</div>";
         h += '<div class="nl-desk-role">' + esc(settings.manager_title) + "</div>";
-        h += '<div class="nl-desk-photo">' + img(settings.manager_photo, settings.manager_name) + "</div>";
+        h += '<div class="nl-desk-photo">' + img(settings.manager_photo, settings.manager_name) + "</div></div>";
         h += '<div class="nl-desk-body">' + paras(msg.body) + "</div>";
         if (msg.highlight) h += '<p class="nl-desk-highlight">' + esc(msg.highlight) + "</p>";
         return h + "</section>";
@@ -120,7 +120,7 @@
       doing_well: function () {
         var well = ed.doing_well || {};
         if (!list(well.items).length) return "";
-        var h = '<section class="nl-well"><h2 class="nl-bar nl-bar-green">' + icon(pick(well.icon, "circle-check")) + esc(well.title) + "</h2><ul>";
+        var h = '<section class="nl-well" data-edit="doing_well"><h2 class="nl-bar nl-bar-green">' + icon(pick(well.icon, "circle-check")) + esc(well.title) + "</h2><ul>";
         list(well.items).forEach(function (it) {
           h += "<li>" + icon(it.icon) + "<div><strong>" + esc(it.title) + "</strong><span>" + esc(it.text) + "</span></div></li>";
         });
@@ -130,7 +130,7 @@
       feature: function () {
         var feat = ed.feature || {};
         if (!feat.title) return "";
-        var h = '<section class="nl-feature"><div class="nl-feature-head"><div class="nl-diamond">' + icon(feat.icon) + "</div>" +
+        var h = '<section class="nl-feature" data-edit="feature"><div class="nl-feature-head"><div class="nl-diamond">' + icon(feat.icon) + "</div>" +
           "<div><h2>" + esc(feat.title) + "</h2><p>" + esc(feat.subtitle) + "</p></div></div>";
         h += '<div class="nl-cards">';
         list(feat.cards).forEach(function (c) {
@@ -146,7 +146,7 @@
       improve: function () {
         var imp = ed.improve || {};
         if (!list(imp.items).length) return "";
-        var h = '<section class="nl-improve"><h2 class="nl-bar nl-bar-orange">' + icon(pick(imp.icon, "triangle-alert")) + esc(imp.title) + "</h2><ul>";
+        var h = '<section class="nl-improve" data-edit="improve"><h2 class="nl-bar nl-bar-orange">' + icon(pick(imp.icon, "triangle-alert")) + esc(imp.title) + "</h2><ul>";
         list(imp.items).forEach(function (it) {
           h += "<li>" + icon(it.icon, "nl-improve-icon") + "<div><h3>" + esc(it.title) + "</h3>";
           if (it.text) h += "<p>" + esc(it.text) + "</p>";
@@ -161,7 +161,7 @@
       spotlight: function () {
         var spot = ed.spotlight || {};
         if (!spot.title) return "";
-        var h = '<section class="nl-spot"><h2 class="nl-bar nl-bar-red">' + icon(spot.icon) + esc(spot.title) + "</h2>";
+        var h = '<section class="nl-spot" data-edit="spotlight"><h2 class="nl-bar nl-bar-red">' + icon(spot.icon) + esc(spot.title) + "</h2>";
         h += '<div class="nl-spot-grid">' + img(spot.image, spot.title, "nl-spot-img");
         h += '<div class="nl-spot-list"><h3>' + esc(spot.list1_title) + "</h3><ul>";
         list(spot.list1).forEach(function (it) { h += "<li>" + icon(it.icon) + esc(it.text) + "</li>"; });
@@ -177,7 +177,7 @@
         var eq = ed.equipment || {};
         if (!eq.title) return "";
         var check = pick(eq.check_icon, "circle-check");
-        var h = '<section class="nl-equip"><h2 class="nl-bar nl-bar-navy">' + icon(eq.icon) + esc(eq.title) + "</h2>";
+        var h = '<section class="nl-equip" data-edit="equipment"><h2 class="nl-bar nl-bar-navy">' + icon(eq.icon) + esc(eq.title) + "</h2>";
         var pics = list(eq.images);
         if (pics.length) {
           h += '<div class="nl-equip-imgs" style="grid-template-columns:repeat(' + Math.min(pics.length, 4) + ',1fr)">';
@@ -192,7 +192,7 @@
       challenge: function () {
         var ch = ed.challenge || {};
         if (!ch.title) return "";
-        var h = '<section class="nl-challenge"><h2 class="nl-bar nl-bar-yellow">' + icon(pick(ch.icon, "target")) + esc(ch.title) + "</h2>";
+        var h = '<section class="nl-challenge" data-edit="challenge"><h2 class="nl-bar nl-bar-yellow">' + icon(pick(ch.icon, "target")) + esc(ch.title) + "</h2>";
         h += '<div class="nl-challenge-body"><h3>' + esc(ch.subtitle) + "</h3><ol>";
         list(ch.steps).forEach(function (s) {
           h += "<li><strong>" + esc(s.title) + "</strong><span>" + esc(s.text) + "</span></li>";
@@ -205,7 +205,7 @@
     function box(b) {
       if (!b || (!b.title && !b.text && !b.image && !list(b.bullets).length)) return "";
       var c = color(b.color);
-      var h = '<section class="nl-box nl-box-' + c + '">';
+      var h = '<section class="nl-box nl-box-' + c + '" data-edit="_boxes">';
       if (b.title) h += '<h2 class="nl-bar nl-bar-' + c + '">' + icon(pick(b.icon, "none")) + esc(b.title) + "</h2>";
       h += '<div class="nl-box-body">';
       if (b.image) h += '<div class="nl-box-img">' + img(b.image, b.title) + "</div>";
@@ -278,12 +278,12 @@
     h.push('<article class="nl" style="' + esc(themeStyle(settings)) + '">');
 
     // ---------- Masthead ----------
-    h.push('<header class="nl-mast">');
+    h.push('<header class="nl-mast" data-edit="_shared._header">');
     h.push('<div class="nl-brand">' + logo + "</div>");
     h.push('<div class="nl-title"><h1>' + esc(settings.newsletter_title) + ' <span>' +
       esc(settings.newsletter_title_accent) + "</span></h1>" +
       '<p class="nl-tagline">' + esc(settings.tagline) + "</p></div>");
-    h.push('<div class="nl-mast-right"><div class="nl-edition">' + esc(ed.edition_label) + "</div>");
+    h.push('<div class="nl-mast-right"><div class="nl-edition" data-edit="_basics">' + esc(ed.edition_label) + "</div>");
     h.push('<ul class="nl-values">');
     list(settings.values).forEach(function (v) {
       h.push("<li>" + icon(v.icon) + "<div><strong>" + esc(v.title) + "</strong><span>" + esc(v.text) + "</span></div></li>");
@@ -303,7 +303,7 @@
     h.push("</div></div>");
 
     // ---------- Footer ----------
-    h.push('<footer class="nl-foot">');
+    h.push('<footer class="nl-foot" data-edit="_shared._footer">');
     h.push('<div class="nl-foot-sig">' + icon(pick(settings.footer_icon, "shield-check"), "nl-foot-shield") +
       '<span class="nl-foot-name">' + esc(settings.manager_name) + "</span>" +
       '<span class="nl-foot-role">' + esc(settings.manager_title) + "<br>" + esc(settings.company_name) + "</span></div>");

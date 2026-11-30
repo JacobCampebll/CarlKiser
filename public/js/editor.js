@@ -423,6 +423,16 @@
       } }, [el("span", { text: e.label }), e.published ? null : el("em", { class: "badge", text: "Draft" })])]));
     });
     $("settings-btn").classList.toggle("active", state.mode === "settings");
+    var trash = state.trash || [];
+    $("trash-wrap").hidden = !trash.length;
+    var tl = $("trash-list");
+    tl.innerHTML = "";
+    trash.forEach(function (t) {
+      tl.appendChild(el("li", { class: "trash-item" }, [
+        el("span", { class: "trash-label", text: t.label }),
+        el("button", { type: "button", class: "btn btn-small", text: "Restore", onclick: function () { restore(t); } })
+      ]));
+    });
   }
 
   function drawForm(title, schema, note) {
@@ -554,7 +564,7 @@
 
   function del() {
     if (!state.slug) return;
-    if (!confirm("Delete “" + (state.data.edition_label || state.slug) + "” permanently?")) return;
+    if (!confirm("Delete “" + (state.data.edition_label || state.slug) + "”?\n\nYou can bring it back from “Recently deleted” in the left-hand list.")) return;
     clearTimeout(saveTimer);
     var slug = state.slug;
     (state.saving || Promise.resolve())
@@ -563,7 +573,7 @@
         return api("/api/content?edition=" + encodeURIComponent(slug), { method: "DELETE" });
       })
       .then(function () {
-        toast("Deleted.");
+        toast("Deleted. To undo, click Restore under “Recently deleted”.");
         return loadIndex().then(function () {
           if (state.editions[0]) openEdition(state.editions[0].slug); else openSettings();
         });
@@ -572,7 +582,20 @@
   }
 
   function loadIndex() {
-    return api("/api/content?index&all=1").then(function (list) { state.editions = list; drawSidebar(); });
+    return Promise.all([api("/api/content?index&all=1"), api("/api/content?trash").catch(function () { return []; })])
+      .then(function (r) { state.editions = r[0]; state.trash = r[1]; drawSidebar(); });
+  }
+
+  function restore(item) {
+    leave(function () {
+      api("/api/content", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ restore: item.slug }) })
+        .then(function () { return loadIndex(); })
+        .then(function () {
+          toast("Restored “" + item.label + "”.", "ok");
+          return openEdition(item.slug);
+        })
+        .catch(function (e) { toast(e.message, "err"); });
+    });
   }
 
   // Click any part of the preview to jump to its fields.

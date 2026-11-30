@@ -119,3 +119,7 @@ details.shared { border-color: var(--navy); border-width: 2px; }
 .save-status.ok { color: var(--green); background: #e8f4ec; }
 .save-status.busy { color: var(--navy); background: #eef1f6; }
 .save-status.err { color: var(--red); background: #fbe9ec; }
+/* Recently deleted */
+.trash-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 10px; font-size: 14px; color: var(--muted); }
+.trash-label { text-decoration: line-through; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor .btn-small { font-size: 12px; padding: 3px 8px; }

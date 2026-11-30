@@ -8,6 +8,9 @@
 //   GET    /api/content?versions=<slug>         version history (v1 = original)
 //   GET    /api/content?version=<slug>&n=<n>    one version
 //   PUT    /api/content  {slug, restoreVersion: n, session}  copy an old version into a new version
+//   GET    /api/content?settingsVersions        site settings history
+//   GET    /api/content?settingsVersion=<n>     one settings version
+//   PUT    /api/content  {restoreSettingsVersion: n, session}
 //
 // Versions: v1 is the original and is never overwritten. Each editing session
 // (identified by the editor's "session" id) makes one new version; auto-saves in the
@@ -62,54 +65,61 @@ async function listTrash(s) {
   return [...out.values()].sort((a, b) => String(b.deleted_at).localeCompare(String(a.deleted_at)));
 }
 
-const vKey = (slug, n) => "versions/" + slug + "/" + n;
-const metaKey = (slug) => "versions/" + slug + "/meta";
+// ---------- Version history ----------
+// Works the same for each newsletter and for the site settings (header, footer, Carl's info,
+// colors, fonts). v1 is the original and is never overwritten. Each editing session
+// (the editor's "session" id) makes one new version; auto-saves in the same session update it.
+const editionDoc = (slug) => ({
+  cur: "editions/" + slug, v: (n) => "versions/" + slug + "/" + n, meta: "versions/" + slug + "/meta", seed: seedEditions[slug] || null,
+});
+const settingsDoc = {
+  cur: "settings", v: (n) => "settings-versions/" + n, meta: "settings-versions/meta", seed: seedSettings,
+};
 
 function sameContent(a, b) {
   const strip = (o) => { const { updated_by, updated_at, version, ...rest } = o || {}; return JSON.stringify(rest); };
   return strip(a) === strip(b);
 }
 
-// Start the history for an edition the first time it's needed.
-// Starter editions: v1 = the original starter content; anything saved over it before
-// version history existed becomes v2. Other editions: what's there now becomes v1.
-async function ensureMeta(s, slug) {
-  const existing = await s.get(metaKey(slug), { type: "json" });
+// Start the history the first time it's needed. With starter content: v1 = the starter
+// original, and anything saved over it before version history existed becomes v2.
+// Otherwise what's there now becomes v1.
+async function ensureMeta(s, doc) {
+  const existing = await s.get(doc.meta, { type: "json" });
   if (existing && existing.list && existing.list.length) return existing;
   const meta = { list: [] };
-  const saved = await s.get("editions/" + slug, { type: "json" });
+  const saved = await s.get(doc.cur, { type: "json" });
   const current = saved && !saved.deleted ? saved : null;
-  const seed = seedEditions[slug];
-  if (seed) {
-    await s.setJSON(vKey(slug, 1), { ...seed, version: 1 });
+  if (doc.seed) {
+    await s.setJSON(doc.v(1), { ...doc.seed, version: 1 });
     meta.list.push({ n: 1, at: null, updated: null, by: null, note: "Original", session: "original" });
-    if (current && !sameContent(current, seed)) {
-      await s.setJSON(vKey(slug, 2), { ...current, version: 2 });
-      await s.setJSON("editions/" + slug, { ...current, version: 2 });
+    if (current && !sameContent(current, doc.seed)) {
+      await s.setJSON(doc.v(2), { ...current, version: 2 });
+      await s.setJSON(doc.cur, { ...current, version: 2 });
       meta.list.push({ n: 2, at: current.updated_at || null, updated: current.updated_at || null, by: current.updated_by || null, note: "", session: "pre-history" });
     }
   } else if (current) {
-    await s.setJSON(vKey(slug, 1), { ...current, version: 1 });
+    await s.setJSON(doc.v(1), { ...current, version: 1 });
     meta.list.push({ n: 1, at: current.updated_at || null, updated: current.updated_at || null, by: current.updated_by || null, note: "Original", session: "original" });
   }
-  if (meta.list.length) await s.setJSON(metaKey(slug), meta);
+  if (meta.list.length) await s.setJSON(doc.meta, meta);
   return meta;
 }
 
-async function listVersions(s, slug) {
-  const meta = await ensureMeta(s, slug);
+async function listVersions(s, doc) {
+  const meta = await ensureMeta(s, doc);
   return meta.list.map(({ session, ...v }) => v);
 }
 
-async function getVersion(s, slug, n) {
-  await ensureMeta(s, slug);
-  return s.get(vKey(slug, n), { type: "json" });
+async function getVersion(s, doc, n) {
+  await ensureMeta(s, doc);
+  return s.get(doc.v(n), { type: "json" });
 }
 
-// Save an edition as a version. Same session = update that version; new session = next version.
-async function saveVersioned(s, slug, edition, session, email, note) {
+// Same session = update that version; new session (or a restore) = next version.
+async function saveVersioned(s, doc, content, session, email, note) {
   const now = new Date().toISOString();
-  const meta = await ensureMeta(s, slug);
+  const meta = await ensureMeta(s, doc);
   const last = meta.list[meta.list.length - 1];
   let n;
   if (last && session && last.session === session && !note) {
@@ -118,10 +128,10 @@ async function saveVersioned(s, slug, edition, session, email, note) {
     n = (last ? last.n : 0) + 1;
     meta.list.push({ n, at: now, updated: now, by: email, session: session || "s" + now, note: note || (meta.list.length ? "" : "Original") });
   }
-  const data = { ...edition, updated_by: email, updated_at: now, version: n };
-  await s.setJSON(vKey(slug, n), data);
-  await s.setJSON("editions/" + slug, data);
-  await s.setJSON(metaKey(slug), meta);
+  const data = { ...content, updated_by: email, updated_at: now, version: n };
+  await s.setJSON(doc.v(n), data);
+  await s.setJSON(doc.cur, data);
+  await s.setJSON(doc.meta, meta);
   return n;
 }
 
@@ -135,15 +145,24 @@ export default async (req) => {
     if (url.searchParams.has("settings")) {
       return json((await s.get("settings", { type: "json" })) || seedSettings);
     }
+    if (url.searchParams.has("settingsVersions")) {
+      return json(await listVersions(s, settingsDoc));
+    }
+    if (url.searchParams.has("settingsVersion")) {
+      const n = parseInt(url.searchParams.get("settingsVersion"), 10);
+      if (!(n > 0)) return json({ error: "Bad request" }, 400);
+      const v = await getVersion(s, settingsDoc, n);
+      return v ? json(v) : json({ error: "Version not found" }, 404);
+    }
     if (url.searchParams.has("versions")) {
       const slug = url.searchParams.get("versions");
       if (!SLUG.test(slug || "")) return json({ error: "Bad request" }, 400);
-      return json(await listVersions(s, slug));
+      return json(await listVersions(s, editionDoc(slug)));
     }
     if (url.searchParams.has("version")) {
       const slug = url.searchParams.get("version"), n = parseInt(url.searchParams.get("n"), 10);
       if (!SLUG.test(slug || "") || !(n > 0)) return json({ error: "Bad request" }, 400);
-      const v = await getVersion(s, slug, n);
+      const v = await getVersion(s, editionDoc(slug), n);
       return v ? json(v) : json({ error: "Version not found" }, 404);
     }
     if (url.searchParams.has("trash")) {
@@ -180,17 +199,23 @@ export default async (req) => {
       return json({ ok: true, slug });
     }
     if (body.settings && typeof body.settings === "object") {
-      await s.setJSON("settings", { ...body.settings, ...stamp });
-      return json({ ok: true });
+      const n = await saveVersioned(s, settingsDoc, body.settings, String(body.session || ""), email);
+      return json({ ok: true, version: n });
+    }
+    if (Number.isInteger(body.restoreSettingsVersion) && body.restoreSettingsVersion > 0) {
+      const old = await getVersion(s, settingsDoc, body.restoreSettingsVersion);
+      if (!old) return json({ error: "Version not found" }, 404);
+      const n = await saveVersioned(s, settingsDoc, old, String(body.session || ""), email, "Restored from v" + body.restoreSettingsVersion);
+      return json({ ok: true, version: n });
     }
     if (body.edition && typeof body.edition === "object" && SLUG.test(body.slug || "")) {
-      const n = await saveVersioned(s, body.slug, body.edition, String(body.session || ""), email);
+      const n = await saveVersioned(s, editionDoc(body.slug), body.edition, String(body.session || ""), email);
       return json({ ok: true, slug: body.slug, version: n });
     }
     if (SLUG.test(body.slug || "") && Number.isInteger(body.restoreVersion) && body.restoreVersion > 0) {
-      const old = await getVersion(s, body.slug, body.restoreVersion);
+      const old = await getVersion(s, editionDoc(body.slug), body.restoreVersion);
       if (!old) return json({ error: "Version not found" }, 404);
-      const n = await saveVersioned(s, body.slug, old, String(body.session || ""), email, "Restored from v" + body.restoreVersion);
+      const n = await saveVersioned(s, editionDoc(body.slug), old, String(body.session || ""), email, "Restored from v" + body.restoreVersion);
       return json({ ok: true, slug: body.slug, version: n });
     }
     return json({ error: "Nothing to save" }, 400);

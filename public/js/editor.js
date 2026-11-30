@@ -102,12 +102,12 @@
     else if (state.dirty) { cls += " busy"; text = "Saving soon…"; }
     else if (state.lastSaved) {
       cls += " ok";
-      text = "✓ Saved " + timeNow(state.lastSaved) + (state.mode === "edition" && state.currentVersion ? " · v" + state.currentVersion : "") +
+      text = "✓ Saved " + timeNow(state.lastSaved) + (state.currentVersion ? " · v" + state.currentVersion : "") +
         (state.mode === "settings" ? " · on every newsletter"
         : state.data && state.data.published === false ? " · draft, not on the website" : " · live on website");
     } else {
       cls += " ok";
-      var vtag = state.mode === "edition" && state.currentVersion ? " · v" + state.currentVersion : "";
+      var vtag = state.currentVersion ? " · v" + state.currentVersion : "";
       text = state.mode === "edition" && state.data && state.data.published === false
         ? "✓ All saved" + vtag + " · draft, not on the website" : "✓ All saved" + vtag + " · changes go live automatically";
     }
@@ -123,7 +123,9 @@
     $("preview-label").textContent = state.previewing ? "Previewing v" + state.previewing.n + " (not the current version)" : "Live preview";
     $("preview-back").hidden = !state.previewing;
     $("preview").classList.toggle("is-old", !!state.previewing);
-    if (state.previewing) html = window.NL_render(state.settings, state.previewing.data);
+    if (state.previewing) html = state.mode === "settings"
+      ? window.NL_render(state.previewing.data, state.previewEdition || {})
+      : window.NL_render(state.settings, state.previewing.data);
     else if (state.mode === "settings") html = window.NL_render(state.data, state.previewEdition || {});
     else html = window.NL_render(state.settings, state.data);
     $("preview-inner").innerHTML = html;
@@ -153,7 +155,7 @@
     var form = $("form");
     form.innerHTML = "";
     state.retitlers = [];
-    if (state.mode === "edition") form.appendChild(historyBox());
+    form.appendChild(historyBox());
     state.schema.forEach(function (def) { form.appendChild(field(def, state.data, def.key)); });
     main.scrollTop = top;
     schedulePreview();
@@ -300,7 +302,7 @@
       case "shared":
         if (!state.settings.theme) state.settings.theme = {};
         if (!state.settings.fonts) state.settings.fonts = {};
-        return details(def.label, path, [el("p", { class: "shared-note", text: "Changes here show on every newsletter, old and new." })]
+        return details(def.label, path, [el("p", { class: "shared-note", text: "Changes here show on every newsletter, old and new. Earlier versions: Site settings → Version history." })]
           .concat(S.settings.map(function (f) { return field(f, state.settings, path + "." + f.key); })), "section shared");
     }
     return null;
@@ -493,12 +495,25 @@
     if (state.versions) setTimeout(drawVersions, 0);
     return d;
   }
-  function loadVersions() {
-    if (state.mode !== "edition" || !state.slug) { state.versions = []; drawVersions(); return Promise.resolve(); }
+  // Same history tools for a newsletter and for Site settings.
+  function versionUrls() {
+    if (state.mode === "settings") {
+      return { list: "/api/content?settingsVersions", one: function (n) { return "/api/content?settingsVersion=" + n; },
+        restoreBody: function (n) { return { restoreSettingsVersion: n, session: state.session }; } };
+    }
     var slug = state.slug;
-    return api("/api/content?versions=" + encodeURIComponent(slug)).then(function (list) {
-      if (state.slug !== slug) return;
-      state.versions = list; drawVersions();
+    return { list: "/api/content?versions=" + encodeURIComponent(slug),
+      one: function (n) { return "/api/content?version=" + encodeURIComponent(slug) + "&n=" + n; },
+      restoreBody: function (n) { return { slug: slug, restoreVersion: n, session: state.session }; } };
+  }
+  function loadVersions() {
+    if (state.mode === "edition" && !state.slug) { state.versions = []; drawVersions(); return Promise.resolve(); }
+    var key = state.mode + ":" + state.slug;
+    return api(versionUrls().list).then(function (list) {
+      if (state.mode + ":" + state.slug !== key) return;
+      state.versions = list;
+      if (list.length) state.currentVersion = list[list.length - 1].n;
+      drawVersions(); updateStatus();
     }).catch(function () {});
   }
   function drawVersions() {
@@ -506,7 +521,9 @@
     if (cur) cur.textContent = state.currentVersion ? "v" + state.currentVersion : "";
     if (!body) return;
     body.innerHTML = "";
-    body.appendChild(el("p", { class: "hint", text: "v1 is the original and is never changed. Each time the newsletter is opened and changed, that becomes the next version. The website always shows the newest one." }));
+    body.appendChild(el("p", { class: "hint", text: state.mode === "settings"
+      ? "v1 is the original header, footer and settings, and is never changed. Each time they're changed (here or inside a newsletter), that becomes the next version. The website always uses the newest one."
+      : "v1 is the original and is never changed. Each time the newsletter is opened and changed, that becomes the next version. The website always shows the newest one." }));
     var list = (state.versions || []).slice().reverse();
     if (!list.length) { body.appendChild(el("p", { class: "hint", text: "Versions appear here after the first save." })); return; }
     var ul = el("ul", { class: "version-list" });
@@ -531,7 +548,7 @@
     body.appendChild(ul);
   }
   function previewVersion(n) {
-    api("/api/content?version=" + encodeURIComponent(state.slug) + "&n=" + n).then(function (data) {
+    api(versionUrls().one(n)).then(function (data) {
       state.previewing = { n: n, data: data };
       renderPreview(); drawVersions();
       if (window.matchMedia("(max-width: 1100px)").matches) {
@@ -543,14 +560,15 @@
   function stopPreview() { state.previewing = null; renderPreview(); drawVersions(); }
   function restoreVersion(n) {
     if (!confirm("Make v" + n + " the current version?\n\nIt becomes a new version on the website. Nothing is deleted. You can always go back.")) return;
-    var slug = state.slug;
+    var slug = state.slug, mode = state.mode;
     flush().then(function () {
       newSession();
       return api("/api/content", { method: "PUT", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ slug: slug, restoreVersion: n, session: state.session }) });
+        body: JSON.stringify(versionUrls().restoreBody(n)) });
     }).then(function (res) {
       toast("Restored v" + n + " as v" + res.version + ".", "ok");
-      return openEdition(slug).then(function () { state.historyOpen = true; refreshForm(); loadVersions(); });
+      return (mode === "settings" ? openSettings() : openEdition(slug))
+        .then(function () { state.historyOpen = true; refreshForm(); loadVersions(); });
     }).catch(function (e) { toast(e.message, "err"); });
   }
 
@@ -598,7 +616,7 @@
     $("form-note").textContent = (note || "") + " Tip: click any part of the preview to jump to it.";
     state.schema = schema;
     state.retitlers = [];
-    if (state.mode === "edition") form.appendChild(historyBox());
+    form.appendChild(historyBox());
     schema.forEach(function (def) { form.appendChild(field(def, state.data, def.key)); });
     $("delete-btn").hidden = !(state.mode === "edition" && state.slug);
     setDirty(state.dirty);
@@ -620,7 +638,9 @@
       state.mode = "edition"; state.slug = slug; state.data = prepareEdition(ed); state.open = {};
       state.lastSaved = null; state.needsName = false; state.saveError = null;
       state.currentVersion = ed.version || 1; state.versions = null; state.previewing = null;
+      state.editionSaved = JSON.stringify(state.data);
       newSession();
+      loadVersions();
       setDirty(false);
       drawSidebar();
       drawForm(ed.edition_label || slug, S.edition, "Open a section below to change it. The preview updates as you type.");
@@ -637,6 +657,9 @@
       return p.then(function (ed) {
         state.previewEdition = ed;
         state.previewing = null;
+        state.currentVersion = s.version || 1; state.versions = null;
+        newSession();
+        loadVersions();
         state.lastSaved = null; state.needsName = false; state.saveError = null;
         setDirty(false);
         drawSidebar();
@@ -671,6 +694,7 @@
       state.mode = "edition"; state.slug = null; state.data = prepareEdition(copy); state.open = { message: true };
       state.lastSaved = null; state.needsName = false; state.saveError = null;
       state.currentVersion = null; state.versions = []; state.previewing = null;
+      state.editionSaved = null;
       newSession();
       drawSidebar();
       drawForm("New: " + copy.edition_label, S.edition,
@@ -689,9 +713,15 @@
     if (!state.dirty) return Promise.resolve();
 
     var version = state.version, mode = state.mode, req, refreshList = false;
+    if (!state.session || (state.sessionLast && Date.now() - state.sessionLast > SESSION_IDLE)) newSession();
+    var prevVersion = state.currentVersion;
     if (mode === "settings") {
-      req = put({ settings: state.data }).then(function () {
+      req = put({ settings: state.data, session: state.session }).then(function (res) {
+        state.sessionLast = Date.now();
+        state.currentVersion = res.version;
+        state.data.version = res.version;
         state.settings = clone(state.data); state.settingsSaved = JSON.stringify(state.settings);
+        if (res.version !== prevVersion || state.historyOpen) loadVersions();
       });
     } else {
       if (!String(state.data.edition_label || "").trim()) { state.needsName = true; updateStatus(); return Promise.resolve(); }
@@ -708,16 +738,25 @@
         known.published !== (state.data.published !== false);
       var settingsChanged = JSON.stringify(state.settings) !== state.settingsSaved;
       var settingsSnap = JSON.stringify(state.settings);
-      if (!state.session || (state.sessionLast && Date.now() - state.sessionLast > SESSION_IDLE)) newSession();
-      var prevVersion = state.currentVersion;
-      req = put({ slug: slug, edition: state.data, session: state.session }).then(function (res) {
+      var editionSnap = JSON.stringify(state.data);
+      var editionChanged = !state.slug || editionSnap !== state.editionSaved;
+      var editionReq = editionChanged
+        ? put({ slug: slug, edition: JSON.parse(editionSnap), session: state.session })
+        : Promise.resolve(null);
+      req = editionReq.then(function (res) {
         state.slug = slug;
         state.sessionLast = Date.now();
-        state.currentVersion = res.version;
-        if (res.version !== prevVersion || state.historyOpen) loadVersions();
+        if (res) {
+          state.editionSaved = editionSnap;
+          state.currentVersion = res.version;
+          if (res.version !== prevVersion || state.historyOpen) loadVersions();
+        }
         $("delete-btn").hidden = false;
         if (settingsChanged) {
-          return put({ settings: JSON.parse(settingsSnap) }).then(function () { state.settingsSaved = settingsSnap; });
+          return put({ settings: JSON.parse(settingsSnap), session: state.session }).then(function (r) {
+            state.settings.version = r.version;
+            state.settingsSaved = JSON.stringify(state.settings);
+          });
         }
       }).then(function () { if (refreshList) return loadIndex(); });
     }

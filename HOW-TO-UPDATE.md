@@ -35,6 +35,9 @@ Open **Version history** at the top of any newsletter to see every version, who 
 - **Preview** shows an older version in the preview pane (with an orange "Previewing" label). **Back to current version** returns.
 - **Restore** puts an older version back on the website. It's added as a new version, so nothing is ever lost.
 
+The **header, footer, your photo, colors and fonts** have their own history too: open **Site settings → Version history**.
+It works the same way, whether you change them in Site settings or in the "Header, footer & Carl's photo" section inside a newsletter.
+
 ## Move sections around
 
 Open **Page layout** near the top of any newsletter:

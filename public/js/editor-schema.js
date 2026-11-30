@@ -19,11 +19,37 @@
   ];
 
   var icon = { key: "icon", label: "Icon", type: "icon" };
+  function iconField(key, label, def, allowNone) { return { key: key, label: label, type: "icon", default: def, allowNone: allowNone }; }
+
+  var COLOR_OPTIONS = [["navy", "Navy blue"], ["orange", "Orange"], ["yellow", "Yellow"], ["red", "Red"], ["green", "Green"]];
+  var COLUMN_OPTIONS = [["top", "Across the top"], ["left", "Left column (narrow)"], ["middle", "Middle column (wide)"], ["right", "Right column"], ["hidden", "Hidden"]];
+  var COLUMN_NAMES = { top: "top", left: "left", middle: "middle", right: "right", hidden: "hidden" };
+
+  function FONT_OPTS(kind) { return window.NL_LAYOUT.FONTS[kind].map(function (f) { return [f, f]; }); }
+  function newId() { return Math.random().toString(36).slice(2, 10); }
 
   var edition = [
     { key: "edition_label", label: "Edition name", type: "string", hint: 'Shown at the top right, e.g. "September 2026 Edition".' },
     { key: "date", label: "Month", type: "month", hint: "The newest month is shown first on the website." },
     { key: "published", label: "Show on website", type: "bool", hint: "Untick to keep this as a draft only you two can find in the editor." },
+
+    { label: "Page layout: move sections around", type: "group", key: "_layout", fields: [
+      { key: "layout", label: "Sections, in order", type: "list", itemName: "section to the layout", noAutoOpen: true,
+        hint: "Use the ↑ ↓ arrows to change the order. Pick a column for each. Two sections in a row with “Side by side” ticked sit next to each other.",
+        titleFn: function (item, data) {
+          var name = window.NL_LAYOUT.NAMES[item.block];
+          if (!name && item.block && item.block.indexOf("box:") === 0) {
+            var b = (data.extra_boxes || []).filter(function (x) { return x.id === item.block.slice(4); })[0];
+            name = b ? "Extra box: " + (b.title || "untitled") : "(deleted box)";
+          }
+          return (name || "Choose a section") + "  ·  " + (COLUMN_NAMES[item.column] || "middle") + (item.half ? " · side by side" : "");
+        },
+        fields: [
+          { key: "block", label: "Section", type: "blockselect" },
+          { key: "column", label: "Where", type: "select", options: COLUMN_OPTIONS, default: "middle" },
+          { key: "half", label: "Side by side with the next section", type: "bool", default: false }
+        ] }
+    ] },
 
     { key: "hero", label: "① Top banner photo", type: "section", fields: [
       { key: "image", label: "Wide photo", type: "image", hint: "A wide, landscape photo works best." },
@@ -40,6 +66,7 @@
 
     { key: "doing_well", label: "③ What we're doing well (green)", type: "section", fields: [
       { key: "title", label: "Box title", type: "string" },
+      iconField("icon", "Title bar icon", "circle-check", true),
       { key: "items", label: "Items", type: "list", itemName: "item", titleKey: "title", fields: [
         icon, { key: "title", label: "Title", type: "string" }, { key: "text", label: "Description", type: "text", rows: 2 }
       ] }
@@ -58,6 +85,7 @@
 
     { key: "improve", label: "⑤ Areas we need to improve (orange)", type: "section", fields: [
       { key: "title", label: "Box title", type: "string" },
+      iconField("icon", "Title bar icon", "triangle-alert", true),
       { key: "items", label: "Items", type: "list", itemName: "item", titleKey: "title", fields: [
         icon, { key: "title", label: "Title", type: "string" },
         { key: "text", label: "Description", type: "text", rows: 2 },
@@ -83,33 +111,80 @@
       icon,
       { key: "title", label: "Title", type: "string", hint: "Clear it to hide this section." },
       { key: "images", label: "Photos (up to 4)", type: "images" },
-      { key: "checklist", label: "Checklist", type: "strings", itemName: "checklist item" }
+      { key: "checklist", label: "Checklist", type: "strings", itemName: "checklist item" },
+      iconField("check_icon", "Checklist icon", "circle-check", true)
     ] },
 
     { key: "challenge", label: "⑧ Monthly safety challenge (yellow)", type: "section", fields: [
-      { key: "title", label: "Box title", type: "string" },
+      { key: "title", label: "Box title", type: "string", hint: "Clear it to hide this section." },
+      iconField("icon", "Title bar icon", "target", true),
       { key: "subtitle", label: "Challenge name", type: "string" },
       { key: "steps", label: "Numbered steps", type: "list", itemName: "step", titleKey: "title", fields: [
         { key: "title", label: "Step", type: "string" }, { key: "text", label: "Question / detail", type: "string" }
-      ] }
+      ] },
+      iconField("corner_icon", "Corner picture (bottom right)", "traffic-cone", true)
+    ] },
+
+    { label: "⑨ Extra boxes (make your own sections)", type: "group", key: "_boxes", fields: [
+      { key: "extra_boxes", label: "Your boxes", type: "list", itemName: "box", titleKey: "title",
+        hint: "e.g. Upcoming Training, Employee Recognition, Policy Update. New boxes are added to the Page layout at the bottom of the middle column. Move them there.",
+        onAdd: function (item, data) {
+          item.id = newId();
+          if (!Array.isArray(data.layout)) data.layout = JSON.parse(JSON.stringify(window.NL_LAYOUT.DEFAULT));
+          data.layout.push({ block: "box:" + item.id, column: "middle", half: false });
+        },
+        onRemove: function (item, data) {
+          if (Array.isArray(data.layout)) data.layout = data.layout.filter(function (e) { return e.block !== "box:" + item.id; });
+        },
+        fields: [
+          { key: "title", label: "Title", type: "string" },
+          { key: "color", label: "Color", type: "select", options: COLOR_OPTIONS, default: "navy" },
+          iconField("icon", "Title bar icon", "none", true),
+          { key: "image", label: "Photo (optional)", type: "image" },
+          { key: "subtitle", label: "Heading inside the box (optional)", type: "string" },
+          { key: "text", label: "Text", type: "text", rows: 4, hint: "Leave a blank line between paragraphs." },
+          { key: "bullets", label: "List (optional)", type: "strings", itemName: "line" },
+          iconField("bullet_icon", "List icon", "none", true),
+          { key: "callout", label: "Colored banner at the bottom (optional)", type: "string" }
+        ] }
     ] }
   ];
 
   var settings = [
     { key: "company_name", label: "Company name", type: "string" },
-    { key: "logo", label: "Company logo (optional)", type: "image", hint: "Leave empty to use the text logo." },
+    { key: "logo", label: "Company logo picture (optional)", type: "image", hint: "Upload a logo picture, or leave empty to use the text logo below." },
+    { key: "_logo", label: "Text logo", type: "group", fields: [
+      { key: "logo_text_left", label: "Small word, left", type: "string", default: "The" },
+      { key: "logo_text_main", label: "Big word", type: "string", default: "Allen" },
+      { key: "logo_text_right", label: "Small word, right", type: "string", default: "Co." },
+      { key: "logo_text_under", label: "Word underneath", type: "string", default: "Inc" }
+    ] },
     { key: "newsletter_title", label: "Newsletter title (blue part)", type: "string" },
     { key: "newsletter_title_accent", label: "Newsletter title (orange part)", type: "string" },
     { key: "tagline", label: "Tagline", type: "string" },
     { key: "manager_name", label: "Your name", type: "string" },
     { key: "manager_title", label: "Your job title", type: "string" },
     { key: "manager_photo", label: "Your photo", type: "image" },
+    { key: "desk_label", label: "Label above your name", type: "string", default: "From the desk of" },
     { key: "values", label: "Company values (top right)", type: "list", itemName: "value", titleKey: "title", fields: [
       icon, { key: "title", label: "Title", type: "string" }, { key: "text", label: "Text", type: "string" }
     ] },
     { key: "footer_image", label: "Footer photo", type: "image" },
     { key: "footer_slogan_line1", label: "Footer slogan, line 1", type: "string" },
-    { key: "footer_slogan_line2", label: "Footer slogan, line 2 (yellow)", type: "string" }
+    { key: "footer_slogan_line2", label: "Footer slogan, line 2 (yellow)", type: "string" },
+    iconField("footer_icon", "Footer icon (next to your name)", "shield-check", true),
+    { key: "theme", label: "Colors", type: "section", fields: [
+      { key: "navy", label: "Navy blue (headers, footer)", type: "color", default: "#13294b" },
+      { key: "orange", label: "Orange", type: "color", default: "#e25b10" },
+      { key: "yellow", label: "Yellow", type: "color", default: "#f2b705" },
+      { key: "red", label: "Red", type: "color", default: "#c8102e" },
+      { key: "green", label: "Green", type: "color", default: "#1f7a34" }
+    ] },
+    { key: "fonts", label: "Fonts", type: "section", fields: [
+      { key: "head", label: "Headings", type: "select", options: FONT_OPTS("head"), default: "Oswald" },
+      { key: "body", label: "Body text", type: "select", options: FONT_OPTS("body"), default: "Source Sans 3" },
+      { key: "script", label: "Your signature", type: "select", options: FONT_OPTS("script"), default: "Kaushan Script" }
+    ] }
   ];
 
   window.NL_SCHEMA = { ICONS: ICONS, edition: edition, settings: settings };

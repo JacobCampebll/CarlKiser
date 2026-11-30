@@ -11,7 +11,8 @@
     slug: null,        // current edition slug (null = new, not saved yet)
     data: null,        // object being edited
     dirty: false,
-    open: {}           // which sections/list items are expanded, by path
+    open: {},          // which sections/list items are expanded, by path
+    retitlers: []
   };
 
   // ---------------- helpers ----------------
@@ -87,6 +88,33 @@
   }
   window.addEventListener("resize", fitPreview);
 
+  function blockOptions() {
+    var names = window.NL_LAYOUT.NAMES;
+    var opts = Object.keys(names).map(function (k) { return [k, names[k]]; });
+    (state.data.extra_boxes || []).forEach(function (b) {
+      if (b.id) opts.push(["box:" + b.id, "Extra box: " + (b.title || "untitled")]);
+    });
+    return opts;
+  }
+
+  function refreshForm() {
+    var main = $("editor-main"), top = main.scrollTop;
+    var form = $("form");
+    form.innerHTML = "";
+    state.retitlers = [];
+    state.schema.forEach(function (def) { form.appendChild(field(def, state.data, def.key)); });
+    main.scrollTop = top;
+    schedulePreview();
+  }
+
+  // Older editions have no layout saved yet; start from the standard one.
+  function prepareEdition(ed) {
+    if (!Array.isArray(ed.layout) || !ed.layout.length) ed.layout = clone(window.NL_LAYOUT.DEFAULT);
+    if (!Array.isArray(ed.extra_boxes)) ed.extra_boxes = [];
+    ed.extra_boxes.forEach(function (b) { if (!b.id) b.id = Math.random().toString(36).slice(2, 10); });
+    return ed;
+  }
+
   // ---------------- image upload ----------------
   function shrink(file) {
     return new Promise(function (resolve) {
@@ -117,6 +145,7 @@
   function field(def, obj, path) {
     var id = "f-" + path.replace(/[^a-z0-9]+/gi, "-");
     var val = obj[def.key];
+    if ((val == null || val === "") && def.default != null && def.type !== "bool") val = def.default;
     var hint = def.hint ? el("div", { class: "hint", text: def.hint }) : null;
     function set(v) { obj[def.key] = v; changed(); }
 
@@ -134,7 +163,7 @@
       case "bool":
         return el("div", { class: "field field-check" }, [
           el("label", {}, [
-            el("input", { type: "checkbox", checked: val !== false, onchange: function (e) { set(e.target.checked); } }),
+            el("input", { type: "checkbox", checked: def.default === false ? val === true : val !== false, onchange: function (e) { set(e.target.checked); } }),
             " " + def.label
           ]),
           hint
@@ -148,13 +177,44 @@
           hint
         ]);
       case "icon":
-        var sel = el("select", { id: id }, S.ICONS.map(function (o) {
-          return el("option", { value: o[0], text: o[1], selected: o[0] === (val || "shield-check") });
+        var cur = val || def.default || "shield-check";
+        var iconOpts = (def.allowNone ? [["none", "(No icon)"]] : []).concat(S.ICONS);
+        var sel = el("select", { id: id }, iconOpts.map(function (o) {
+          return el("option", { value: o[0], text: o[1], selected: o[0] === cur });
         }));
         var sw = el("span", { class: "icon-swatch" });
-        sw.innerHTML = iconSvg(val || "shield-check");
+        sw.innerHTML = iconSvg(cur);
         sel.addEventListener("change", function () { sw.innerHTML = iconSvg(sel.value); set(sel.value); });
         return el("div", { class: "field" }, [el("label", { for: id, text: def.label }), el("div", { class: "icon-row" }, [sw, sel]), hint]);
+      case "select":
+        var cur2 = val != null && val !== "" ? val : def.default;
+        var s2 = el("select", { id: id, onchange: function (e) { set(e.target.value); } }, def.options.map(function (o) {
+          return el("option", { value: o[0], text: o[1], selected: o[0] === cur2 });
+        }));
+        return el("div", { class: "field" }, [el("label", { for: id, text: def.label }), s2, hint]);
+      case "color":
+        var ci = el("input", { id: id, type: "color", value: /^#[0-9a-f]{6}$/i.test(val || "") ? val : def.default });
+        ci.addEventListener("input", function () { set(ci.value); });
+        return el("div", { class: "field field-color" }, [
+          el("label", { for: id, text: def.label }),
+          el("div", { class: "color-row" }, [ci, el("button", { type: "button", class: "btn btn-quiet", text: "Reset", onclick: function () {
+            ci.value = def.default; set(def.default);
+          } })]),
+          hint
+        ]);
+      case "blockselect":
+        var bs = el("select", { id: id, onchange: function (e) { set(e.target.value); } });
+        function fillBlocks() {
+          var v = obj[def.key] || "";
+          bs.innerHTML = "";
+          blockOptions().forEach(function (o) { bs.appendChild(el("option", { value: o[0], text: o[1], selected: o[0] === v })); });
+          if (!v) bs.insertBefore(el("option", { value: "", text: "Choose a section…", selected: true }), bs.firstChild);
+        }
+        fillBlocks();
+        bs.addEventListener("focus", fillBlocks);
+        return el("div", { class: "field" }, [el("label", { for: id, text: def.label }), bs, hint]);
+      case "group":
+        return details(def.label, path, def.fields.map(function (f) { return field(f, obj, path + "." + f.key); }), "section");
       case "image":
         return el("div", { class: "field" }, [el("label", { text: def.label }), imagePicker(val, set), hint]);
       case "images":
@@ -199,7 +259,7 @@
     return box;
   }
 
-  function rowTools(arr, i, rerender) {
+  function rowTools(arr, i, rerender, onRemove) {
     function move(d) {
       return function (e) {
         e.preventDefault(); e.stopPropagation();
@@ -215,7 +275,9 @@
       el("button", { type: "button", class: "icon-btn danger", title: "Remove", "aria-label": "Remove", text: "✕", onclick: function (e) {
         e.preventDefault(); e.stopPropagation();
         if (!confirm("Remove this?")) return;
-        arr.splice(i, 1); changed(); rerender();
+        var gone = arr.splice(i, 1)[0];
+        if (onRemove) onRemove(gone);
+        changed(); rerender();
       } })
     ]);
   }
@@ -228,18 +290,22 @@
       wrap.innerHTML = "";
       arr.forEach(function (item, i) {
         var p = path + "[" + i + "]";
-        var title = (item && item[def.titleKey]) || "New " + def.itemName;
-        var d = details(title, p, def.fields.map(function (f) { return field(f, item, p + "." + f.key); }), "item", [rowTools(arr, i, draw)]);
-        d.querySelector(".details-body").addEventListener("input", function () {
-          d.querySelector(".sum-title").textContent = item[def.titleKey] || "New " + def.itemName;
-        });
+        var titleOf = function () {
+          return (def.titleFn ? def.titleFn(item, state.data) : item && item[def.titleKey]) || "New " + def.itemName;
+        };
+        var d = details(titleOf(), p, def.fields.map(function (f) { return field(f, item, p + "." + f.key); }), "item",
+          [rowTools(arr, i, draw, def.onRemove ? function (gone) { def.onRemove(gone, state.data); refreshForm(); } : null)]);
+        state.retitlers.push(function () { d.querySelector(".sum-title").textContent = titleOf(); });
         wrap.appendChild(d);
       });
       wrap.appendChild(el("button", { type: "button", class: "btn btn-add", text: "+ Add " + def.itemName, onclick: function () {
         var blank = {};
-        def.fields.forEach(function (f) { blank[f.key] = f.type === "strings" ? [] : f.type === "icon" ? "shield-check" : ""; });
+        def.fields.forEach(function (f) {
+          blank[f.key] = f.type === "strings" ? [] : f.default != null ? f.default : f.type === "icon" ? "shield-check" : "";
+        });
         arr.push(blank);
         state.open[path + "[" + (arr.length - 1) + "]"] = true;
+        if (def.onAdd) { def.onAdd(blank, state.data); changed(); refreshForm(); return; }
         changed(); draw();
       } }));
     }
@@ -315,6 +381,8 @@
     form.innerHTML = "";
     $("form-title").textContent = title;
     $("form-note").textContent = note || "";
+    state.schema = schema;
+    state.retitlers = [];
     schema.forEach(function (def) { form.appendChild(field(def, state.data, def.key)); });
     $("delete-btn").hidden = !(state.mode === "edition" && state.slug);
     setDirty(state.dirty);
@@ -324,7 +392,7 @@
 
   function openEdition(slug) {
     return api("/api/content?edition=" + encodeURIComponent(slug)).then(function (ed) {
-      state.mode = "edition"; state.slug = slug; state.data = ed; state.open = {};
+      state.mode = "edition"; state.slug = slug; state.data = prepareEdition(ed); state.open = {};
       setDirty(false);
       drawSidebar();
       drawForm(ed.edition_label || slug, S.edition, "Open a section below to change it. The preview updates as you type.");
@@ -334,6 +402,8 @@
   function openSettings() {
     return api("/api/content?settings").then(function (s) {
       state.mode = "settings"; state.slug = null; state.data = s; state.open = {};
+      if (!s.theme) s.theme = {};
+      if (!s.fonts) s.fonts = {};
       var latest = state.editions[0];
       var p = latest ? api("/api/content?edition=" + latest.slug) : Promise.resolve({});
       return p.then(function (ed) {
@@ -357,7 +427,7 @@
       copy.date = d.toISOString().slice(0, 7) + "-01";
       copy.edition_label = monthLabel(copy.date) + " Edition";
       copy.published = false;
-      state.mode = "edition"; state.slug = null; state.data = copy; state.open = { message: true };
+      state.mode = "edition"; state.slug = null; state.data = prepareEdition(copy); state.open = { message: true };
       setDirty(true);
       drawSidebar();
       drawForm("New: " + copy.edition_label, S.edition,
@@ -409,6 +479,11 @@
   function loadIndex() {
     return api("/api/content?index&all=1").then(function (list) { state.editions = list; drawSidebar(); });
   }
+
+  // Keep list headings (and layout names of renamed boxes) up to date.
+  function retitleAll() { (state.retitlers || []).forEach(function (f) { f(); }); }
+  $("form").addEventListener("input", retitleAll);
+  $("form").addEventListener("change", retitleAll);
 
   // ---------------- start ----------------
   $("save-btn").addEventListener("click", save);

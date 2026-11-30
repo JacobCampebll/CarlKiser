@@ -21,6 +21,24 @@
 4. Watch the **Live preview** on the right. It shows exactly how the newsletter will look.
 5. When it's ready, tick **Show on website** and click **Save & publish**. Employees see it right away.
 
+## Move sections around
+
+Open **Page layout** near the top of any newsletter:
+
+- **To change the order:** use the **↑ ↓** arrows.
+- **To move a section:** open it and change **Where** to *Across the top*, *Left column*, *Middle column*, *Right column* or *Hidden*.
+- **To put two sections next to each other:** tick **Side by side** on both. They need to be one after the other in the list.
+
+## Make your own sections
+
+Open **⑨ Extra boxes** and click **+ Add box**. Give it a title, color, icon, text, and optionally a photo, a list and a colored banner.
+Use it for things like Upcoming Training, Employee Recognition, or a Policy Update. A new box shows up at the bottom of the middle column. Move it with **Page layout**.
+
+## Change colors, fonts, logo and labels
+
+Under **Site settings** you can change the logo words, the "From the desk of" label, the footer icon, the five brand **Colors**, and the **Fonts**.
+Each color has a **Reset** button that puts back the original.
+
 ## Good to know
 
 - **Drafts:** if you save without ticking **Show on website**, it's a draft. It shows "Draft" in your list, and employees can't see it.

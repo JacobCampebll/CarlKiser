@@ -104,3 +104,5 @@ details.item > summary { padding: 8px 10px; font-weight: 600; font-size: 14px; }
   .who { display: none; }
 }
 [hidden] { display: none !important; }
+.color-row { display: flex; gap: 8px; align-items: center; }
+.color-row input[type=color] { width: 64px; height: 38px; padding: 2px; border: 1px solid #b8c0cc; border-radius: 6px; background: #fff; cursor: pointer; }

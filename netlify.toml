@@ -1,8 +1,13 @@
 [build]
-  publish = "."
-  command = "node scripts/build-index.js"
+  publish = "public"
 
+[functions]
+  node_bundler = "esbuild"
+
+# Never let browsers or the CDN keep a copy of signed-in pages.
 [[headers]]
-  for = "/content/*"
+  for = "/*"
   [headers.values]
-    Cache-Control = "public, max-age=0, must-revalidate"
+    Cache-Control = "private, no-store"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "same-origin"

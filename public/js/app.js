@@ -5,21 +5,22 @@
   var picker = document.getElementById("edition-picker");
 
   function getJSON(url) {
-    return fetch(url, { cache: "no-cache" }).then(function (r) {
-      if (!r.ok) throw new Error(url + " (" + r.status + ")");
+    return fetch(url, { cache: "no-store", credentials: "same-origin" }).then(function (r) {
+      if (r.status === 401) { location.href = "/login.html?next=" + encodeURIComponent(location.pathname + location.search); throw new Error("Please sign in."); }
+      if (!r.ok) throw new Error("(" + r.status + ")");
       return r.json();
     });
   }
 
   function show(settings, slug) {
-    return getJSON("/content/editions/" + encodeURIComponent(slug) + ".json").then(function (ed) {
+    return getJSON("/api/content?edition=" + encodeURIComponent(slug)).then(function (ed) {
       target.innerHTML = window.NL_render(settings, ed);
       document.title = (ed.edition_label ? ed.edition_label + " | " : "") + "Safety & Compliance Newsletter";
       statusEl.hidden = true;
     });
   }
 
-  Promise.all([getJSON("/content/settings.json"), getJSON("/content/editions-index.json")])
+  Promise.all([getJSON("/api/content?settings"), getJSON("/api/content?index")])
     .then(function (res) {
       var settings = res[0];
       var editions = res[1] || [];
@@ -48,4 +49,10 @@
     });
 
   document.getElementById("print-btn").addEventListener("click", function () { window.print(); });
+  document.getElementById("signout-btn").addEventListener("click", function () {
+    fetch("/api/session", { method: "DELETE", credentials: "same-origin" }).finally(function () {
+      try { localStorage.removeItem("nl-newsletter-auth"); } catch (e) {}
+      location.href = "/login.html";
+    });
+  });
 })();

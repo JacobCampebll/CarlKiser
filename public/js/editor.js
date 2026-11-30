@@ -1,0 +1,444 @@
+/* Newsletter editor: form on the left, live preview on the right. */
+(function () {
+  "use strict";
+  var S = window.NL_SCHEMA;
+  var $ = function (id) { return document.getElementById(id); };
+
+  var state = {
+    settings: {},
+    editions: [],      // [{slug,label,date,published}]
+    mode: null,        // "edition" | "settings"
+    slug: null,        // current edition slug (null = new, not saved yet)
+    data: null,        // object being edited
+    dirty: false,
+    open: {}           // which sections/list items are expanded, by path
+  };
+
+  // ---------------- helpers ----------------
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v == null || v === false) return;
+      if (k === "text") n.textContent = v;
+      else if (k === "class") n.className = v;
+      else if (k.slice(0, 2) === "on") n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? "" : v);
+    });
+    (kids || []).forEach(function (c) { if (c) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return n;
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o == null ? null : o)); }
+  function api(url, opts) {
+    opts = opts || {};
+    opts.credentials = "same-origin";
+    opts.cache = "no-store";
+    return fetch(url, opts).then(function (r) {
+      if (r.status === 401) { location.href = "/login.html?next=/admin/"; throw new Error("Please sign in again."); }
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok) throw new Error(d.error || "Something went wrong (" + r.status + ").");
+        return d;
+      });
+    });
+  }
+  function toast(msg, kind) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.className = "toast show " + (kind || "");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.className = "toast"; }, kind === "err" ? 7000 : 3000);
+  }
+  function slugify(s) {
+    return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50) || "edition";
+  }
+  function monthLabel(dateStr) {
+    var d = new Date((dateStr || "").slice(0, 7) + "-15T12:00:00");
+    return isNaN(d) ? "" : d.toLocaleString("en-US", { month: "long", year: "numeric" });
+  }
+  function iconSvg(name) {
+    var inner = (window.NL_ICONS || {})[name] || "";
+    return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + inner + "</svg>";
+  }
+  function setDirty(v) {
+    state.dirty = v;
+    $("save-btn").disabled = !v;
+    $("save-btn").textContent = v ? "Save & publish" : "Saved";
+    $("dirty-note").hidden = !v;
+  }
+  function changed() { setDirty(true); schedulePreview(); }
+
+  // ---------------- preview ----------------
+  var pvTimer;
+  function schedulePreview() { clearTimeout(pvTimer); pvTimer = setTimeout(renderPreview, 120); }
+  function renderPreview() {
+    var html;
+    if (state.mode === "settings") html = window.NL_render(state.data, state.previewEdition || {});
+    else html = window.NL_render(state.settings, state.data);
+    $("preview-inner").innerHTML = html;
+    fitPreview();
+  }
+  function fitPreview() {
+    var wrap = $("preview"), inner = $("preview-inner");
+    var w = wrap.clientWidth - 24;
+    var scale = Math.min(1, w / 1500);
+    inner.style.transform = "scale(" + scale + ")";
+    inner.style.width = "1500px";
+    $("preview-sizer").style.height = Math.ceil(inner.scrollHeight * scale) + 24 + "px";
+  }
+  window.addEventListener("resize", fitPreview);
+
+  // ---------------- image upload ----------------
+  function shrink(file) {
+    return new Promise(function (resolve) {
+      if (!/^image\//.test(file.type) || file.type === "image/gif") return resolve(file);
+      var img = new Image();
+      var url = URL.createObjectURL(file);
+      img.onload = function () {
+        var max = 2000, w = img.naturalWidth, h = img.naturalHeight;
+        var r = Math.min(1, max / Math.max(w, h));
+        var c = document.createElement("canvas");
+        c.width = Math.round(w * r); c.height = Math.round(h * r);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (b) { resolve(b || file); }, "image/jpeg", 0.85);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(file); };
+      img.src = url;
+    });
+  }
+  function upload(file) {
+    toast("Uploading photo…");
+    return shrink(file).then(function (blob) {
+      return api("/api/media", { method: "POST", headers: { "content-type": blob.type || "image/jpeg" }, body: blob });
+    }).then(function (d) { toast("Photo added."); return d.url; });
+  }
+
+  // ---------------- form builder ----------------
+  function field(def, obj, path) {
+    var id = "f-" + path.replace(/[^a-z0-9]+/gi, "-");
+    var val = obj[def.key];
+    var hint = def.hint ? el("div", { class: "hint", text: def.hint }) : null;
+    function set(v) { obj[def.key] = v; changed(); }
+
+    switch (def.type) {
+      case "string":
+        return el("div", { class: "field" }, [
+          el("label", { for: id, text: def.label }),
+          el("input", { id: id, type: "text", value: val || "", oninput: function (e) { set(e.target.value); } }),
+          hint
+        ]);
+      case "text":
+        var ta = el("textarea", { id: id, rows: def.rows || 3, oninput: function (e) { set(e.target.value); } });
+        ta.value = val || "";
+        return el("div", { class: "field" }, [el("label", { for: id, text: def.label }), ta, hint]);
+      case "bool":
+        return el("div", { class: "field field-check" }, [
+          el("label", {}, [
+            el("input", { type: "checkbox", checked: val !== false, onchange: function (e) { set(e.target.checked); } }),
+            " " + def.label
+          ]),
+          hint
+        ]);
+      case "month":
+        return el("div", { class: "field" }, [
+          el("label", { for: id, text: def.label }),
+          el("input", { id: id, type: "month", value: (val || "").slice(0, 7), onchange: function (e) {
+            set(e.target.value ? e.target.value + "-01" : "");
+          } }),
+          hint
+        ]);
+      case "icon":
+        var sel = el("select", { id: id }, S.ICONS.map(function (o) {
+          return el("option", { value: o[0], text: o[1], selected: o[0] === (val || "shield-check") });
+        }));
+        var sw = el("span", { class: "icon-swatch" });
+        sw.innerHTML = iconSvg(val || "shield-check");
+        sel.addEventListener("change", function () { sw.innerHTML = iconSvg(sel.value); set(sel.value); });
+        return el("div", { class: "field" }, [el("label", { for: id, text: def.label }), el("div", { class: "icon-row" }, [sw, sel]), hint]);
+      case "image":
+        return el("div", { class: "field" }, [el("label", { text: def.label }), imagePicker(val, set), hint]);
+      case "images":
+        return el("div", { class: "field" }, [el("label", { text: def.label }), imagesList(obj, def), hint]);
+      case "strings":
+        return el("div", { class: "field" }, [el("label", { text: def.label }), stringsList(obj, def, path), hint]);
+      case "list":
+        return el("div", { class: "field" }, [el("label", { text: def.label }), hint, objectList(obj, def, path)]);
+      case "section":
+        if (!obj[def.key] || typeof obj[def.key] !== "object") obj[def.key] = {};
+        return details(def.label, path, def.fields.map(function (f) { return field(f, obj[def.key], path + "." + f.key); }), "section");
+    }
+    return null;
+  }
+
+  function details(title, path, kids, cls, extraHead) {
+    var d = el("details", { class: cls || "", open: !!state.open[path] });
+    d.addEventListener("toggle", function () { state.open[path] = d.open; });
+    var sum = el("summary", {}, [el("span", { class: "sum-title", text: title })].concat(extraHead || []));
+    d.appendChild(sum);
+    d.appendChild(el("div", { class: "details-body" }, kids));
+    return d;
+  }
+
+  function imagePicker(val, set) {
+    var box = el("div", { class: "img-pick" });
+    function draw(v) {
+      box.innerHTML = "";
+      box.appendChild(v ? el("img", { src: v, alt: "" }) : el("div", { class: "img-none", text: "No photo" }));
+      var input = el("input", { type: "file", accept: "image/*", hidden: true, onchange: function (e) {
+        var f = e.target.files[0];
+        if (!f) return;
+        upload(f).then(function (url) { set(url); draw(url); }).catch(function (err) { toast(err.message, "err"); });
+      } });
+      box.appendChild(el("div", { class: "img-actions" }, [
+        input,
+        el("button", { type: "button", class: "btn", text: v ? "Change photo" : "Upload photo", onclick: function () { input.click(); } }),
+        v ? el("button", { type: "button", class: "btn btn-quiet", text: "Remove", onclick: function () { set(""); draw(""); } }) : null
+      ]));
+    }
+    draw(val);
+    return box;
+  }
+
+  function rowTools(arr, i, rerender) {
+    function move(d) {
+      return function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var j = i + d;
+        if (j < 0 || j >= arr.length) return;
+        var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+        changed(); rerender();
+      };
+    }
+    return el("span", { class: "row-tools" }, [
+      el("button", { type: "button", class: "icon-btn", title: "Move up", "aria-label": "Move up", text: "↑", onclick: move(-1), disabled: i === 0 }),
+      el("button", { type: "button", class: "icon-btn", title: "Move down", "aria-label": "Move down", text: "↓", onclick: move(1), disabled: i === arr.length - 1 }),
+      el("button", { type: "button", class: "icon-btn danger", title: "Remove", "aria-label": "Remove", text: "✕", onclick: function (e) {
+        e.preventDefault(); e.stopPropagation();
+        if (!confirm("Remove this?")) return;
+        arr.splice(i, 1); changed(); rerender();
+      } })
+    ]);
+  }
+
+  function objectList(obj, def, path) {
+    if (!Array.isArray(obj[def.key])) obj[def.key] = [];
+    var arr = obj[def.key];
+    var wrap = el("div", { class: "list" });
+    function draw() {
+      wrap.innerHTML = "";
+      arr.forEach(function (item, i) {
+        var p = path + "[" + i + "]";
+        var title = (item && item[def.titleKey]) || "New " + def.itemName;
+        var d = details(title, p, def.fields.map(function (f) { return field(f, item, p + "." + f.key); }), "item", [rowTools(arr, i, draw)]);
+        d.querySelector(".details-body").addEventListener("input", function () {
+          d.querySelector(".sum-title").textContent = item[def.titleKey] || "New " + def.itemName;
+        });
+        wrap.appendChild(d);
+      });
+      wrap.appendChild(el("button", { type: "button", class: "btn btn-add", text: "+ Add " + def.itemName, onclick: function () {
+        var blank = {};
+        def.fields.forEach(function (f) { blank[f.key] = f.type === "strings" ? [] : f.type === "icon" ? "shield-check" : ""; });
+        arr.push(blank);
+        state.open[path + "[" + (arr.length - 1) + "]"] = true;
+        changed(); draw();
+      } }));
+    }
+    draw();
+    return wrap;
+  }
+
+  function stringsList(obj, def) {
+    if (!Array.isArray(obj[def.key])) obj[def.key] = [];
+    var arr = obj[def.key];
+    var wrap = el("div", { class: "list" });
+    function draw() {
+      wrap.innerHTML = "";
+      arr.forEach(function (v, i) {
+        wrap.appendChild(el("div", { class: "str-row" }, [
+          el("input", { type: "text", value: v || "", "aria-label": def.itemName + " " + (i + 1), oninput: function (e) { arr[i] = e.target.value; changed(); } }),
+          rowTools(arr, i, draw)
+        ]));
+      });
+      wrap.appendChild(el("button", { type: "button", class: "btn btn-add", text: "+ Add " + def.itemName, onclick: function () {
+        arr.push(""); changed(); draw();
+        var inputs = wrap.querySelectorAll("input"); if (inputs.length) inputs[inputs.length - 1].focus();
+      } }));
+    }
+    draw();
+    return wrap;
+  }
+
+  function imagesList(obj, def) {
+    if (!Array.isArray(obj[def.key])) obj[def.key] = [];
+    var arr = obj[def.key];
+    var wrap = el("div", { class: "list img-grid" });
+    function draw() {
+      wrap.innerHTML = "";
+      arr.forEach(function (v, i) {
+        wrap.appendChild(el("div", { class: "img-cell" }, [
+          imagePicker(v, function (nv) { if (nv) arr[i] = nv; else { arr.splice(i, 1); draw(); } changed(); }),
+          rowTools(arr, i, draw)
+        ]));
+      });
+      wrap.appendChild(el("button", { type: "button", class: "btn btn-add", text: "+ Add photo", onclick: function () {
+        var input = el("input", { type: "file", accept: "image/*" });
+        input.onchange = function () {
+          if (!input.files[0]) return;
+          upload(input.files[0]).then(function (url) { arr.push(url); changed(); draw(); }).catch(function (e) { toast(e.message, "err"); });
+        };
+        input.click();
+      } }));
+    }
+    draw();
+    return wrap;
+  }
+
+  // ---------------- screens ----------------
+  function confirmLeave() {
+    return !state.dirty || confirm("You have unsaved changes. Leave without saving?");
+  }
+
+  function drawSidebar() {
+    var list = $("edition-list");
+    list.innerHTML = "";
+    state.editions.forEach(function (e) {
+      var active = state.mode === "edition" && state.slug === e.slug;
+      list.appendChild(el("li", {}, [el("button", { type: "button", class: "side-item" + (active ? " active" : ""), onclick: function () {
+        if (confirmLeave()) openEdition(e.slug);
+      } }, [el("span", { text: e.label }), e.published ? null : el("em", { class: "badge", text: "Draft" })])]));
+    });
+    $("settings-btn").classList.toggle("active", state.mode === "settings");
+  }
+
+  function drawForm(title, schema, note) {
+    var form = $("form");
+    form.innerHTML = "";
+    $("form-title").textContent = title;
+    $("form-note").textContent = note || "";
+    schema.forEach(function (def) { form.appendChild(field(def, state.data, def.key)); });
+    $("delete-btn").hidden = !(state.mode === "edition" && state.slug);
+    setDirty(state.dirty);
+    renderPreview();
+    $("editor-main").scrollTop = 0;
+  }
+
+  function openEdition(slug) {
+    return api("/api/content?edition=" + encodeURIComponent(slug)).then(function (ed) {
+      state.mode = "edition"; state.slug = slug; state.data = ed; state.open = {};
+      setDirty(false);
+      drawSidebar();
+      drawForm(ed.edition_label || slug, S.edition, "Open a section below to change it. The preview updates as you type.");
+    }).catch(function (e) { toast(e.message, "err"); });
+  }
+
+  function openSettings() {
+    return api("/api/content?settings").then(function (s) {
+      state.mode = "settings"; state.slug = null; state.data = s; state.open = {};
+      var latest = state.editions[0];
+      var p = latest ? api("/api/content?edition=" + latest.slug) : Promise.resolve({});
+      return p.then(function (ed) {
+        state.previewEdition = ed;
+        setDirty(false);
+        drawSidebar();
+        drawForm("Site settings", S.settings, "These appear on every newsletter: header, footer, your photo and title.");
+      });
+    }).catch(function (e) { toast(e.message, "err"); });
+  }
+
+  function startNextMonth() {
+    if (!confirmLeave()) return;
+    var latest = state.editions[0];
+    var base = latest ? api("/api/content?edition=" + latest.slug) : Promise.resolve({});
+    base.then(function (ed) {
+      var copy = clone(ed) || {};
+      delete copy.updated_by; delete copy.updated_at;
+      var d = new Date(((copy.date || new Date().toISOString()).slice(0, 7)) + "-15T12:00:00");
+      d.setMonth(d.getMonth() + 1);
+      copy.date = d.toISOString().slice(0, 7) + "-01";
+      copy.edition_label = monthLabel(copy.date) + " Edition";
+      copy.published = false;
+      state.mode = "edition"; state.slug = null; state.data = copy; state.open = { message: true };
+      setDirty(true);
+      drawSidebar();
+      drawForm("New: " + copy.edition_label, S.edition,
+        "This is a copy of last month. Change what's new, then click Save. It's saved as a draft. Tick “Show on website” when it's ready.");
+    }).catch(function (e) { toast(e.message, "err"); });
+  }
+
+  function save() {
+    var btn = $("save-btn");
+    btn.disabled = true; btn.textContent = "Saving…";
+    var req;
+    if (state.mode === "settings") {
+      req = api("/api/content", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ settings: state.data }) })
+        .then(function () { state.settings = clone(state.data); });
+    } else {
+      if (!state.data.edition_label) { toast("Please give this edition a name first.", "err"); setDirty(true); return; }
+      var slug = state.slug;
+      if (!slug) {
+        var baseSlug = ((state.data.date || "").slice(0, 7) || "edition") + "-" + slugify(state.data.edition_label.replace(/edition/i, ""));
+        slug = baseSlug.replace(/-+$/, "");
+        var n = 2;
+        while (state.editions.some(function (e) { return e.slug === slug; })) slug = baseSlug + "-" + n++;
+      }
+      req = api("/api/content", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug: slug, edition: state.data }) })
+        .then(function () { state.slug = slug; return loadIndex(); });
+    }
+    req.then(function () {
+      setDirty(false);
+      drawSidebar();
+      if (state.mode === "edition") $("form-title").textContent = state.data.edition_label;
+      toast(state.mode === "edition" && state.data.published === false
+        ? "Saved as a draft (not on the website yet)."
+        : "Saved! The website is updated.", "ok");
+    }).catch(function (e) { setDirty(true); toast(e.message, "err"); });
+  }
+
+  function del() {
+    if (!state.slug) return;
+    if (!confirm("Delete “" + (state.data.edition_label || state.slug) + "” permanently?")) return;
+    api("/api/content?edition=" + encodeURIComponent(state.slug), { method: "DELETE" }).then(function () {
+      toast("Deleted.");
+      setDirty(false);
+      return loadIndex().then(function () {
+        if (state.editions[0]) openEdition(state.editions[0].slug); else openSettings();
+      });
+    }).catch(function (e) { toast(e.message, "err"); });
+  }
+
+  function loadIndex() {
+    return api("/api/content?index&all=1").then(function (list) { state.editions = list; drawSidebar(); });
+  }
+
+  // ---------------- start ----------------
+  $("save-btn").addEventListener("click", save);
+  $("delete-btn").addEventListener("click", del);
+  $("new-btn").addEventListener("click", startNextMonth);
+  $("settings-btn").addEventListener("click", function () { if (confirmLeave()) openSettings(); });
+  $("preview-toggle").addEventListener("click", function () {
+    document.body.classList.toggle("show-preview");
+    $("preview-toggle").textContent = document.body.classList.contains("show-preview") ? "Back to editing" : "Show preview";
+    fitPreview();
+  });
+  $("signout-btn").addEventListener("click", function () {
+    if (!confirmLeave()) return;
+    fetch("/api/session", { method: "DELETE", credentials: "same-origin" }).finally(function () {
+      try { localStorage.removeItem("nl-newsletter-auth"); } catch (e) {}
+      location.href = "/login.html";
+    });
+  });
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); if (state.dirty) save(); }
+  });
+  window.addEventListener("beforeunload", function (e) { if (state.dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+  Promise.all([api("/api/session"), api("/api/content?settings"), loadIndex()])
+    .then(function (r) {
+      $("who").textContent = r[0].email;
+      state.settings = r[1];
+      $("loading").hidden = true;
+      if (state.editions[0]) return openEdition(state.editions[0].slug);
+      return openSettings();
+    })
+    .catch(function (e) { $("loading").textContent = e.message; });
+})();

@@ -9,8 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaushan+Script&family=Oswald:wght@400;500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
   <link rel="stylesheet" href="/css/newsletter.css">
-  <!-- Netlify Identity: lets editor invite/login links land correctly -->
-  <script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
+  <link rel="icon" href="/favicon.svg">
 </head>
 <body>
   <nav class="site-bar">
@@ -21,6 +20,7 @@
     <div class="group">
       <button type="button" id="print-btn">Print / Save as PDF</button>
       <a class="btn btn-primary" href="/admin/">Edit newsletter</a>
+      <button type="button" id="signout-btn">Sign out</button>
     </div>
   </nav>
   <div id="status" class="site-status">Loading newsletter…</div>
@@ -29,13 +29,5 @@
   <script src="/js/icons.js"></script>
   <script src="/js/render.js"></script>
   <script src="/js/app.js"></script>
-  <script>
-    // Send people who click an invite / password link to the editor.
-    if (window.netlifyIdentity) {
-      netlifyIdentity.on("init", function (user) {
-        if (!user) netlifyIdentity.on("login", function () { document.location.href = "/admin/"; });
-      });
-    }
-  </script>
 </body>
 </html>

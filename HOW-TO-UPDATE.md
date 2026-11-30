@@ -2,32 +2,31 @@
 
 *A guide for Carl. No technical skills needed.*
 
-## Log in
+## Sign in
 
-1. Go to **your-site-address/admin** (or click **Edit newsletter** at the top of the website).
-2. Click **Login with Netlify Identity** and enter your email and password.
+1. Open the newsletter website.
+2. Click **Sign in with Microsoft** and use your @theallen.com account, the same one you use for email.
+3. Click **Edit newsletter** at the top of the page.
 
 ## Make next month's newsletter (about 15 minutes)
 
-1. Click **Monthly Newsletters**, then click last month's newsletter.
-2. At the top right, click the small arrow next to **Publish** and choose **Duplicate**.
-   This makes a copy so you only change what's new.
-3. Change the **Edition Name**, for example "September 2026 Edition".
-4. Change the **Edition Date** to the new month.
-5. Click any numbered section (① to ⑧) to open it, then change the words or photos.
-   - **To change a photo:** click **Choose different image**, then **Upload**, and pick a photo from your computer.
-   - **To add an item:** click **Add item** at the bottom of a list.
-   - **To remove an item:** click the **X** on it.
-   - **To reorder items:** drag them by the handle on the left.
+1. Click **+ Start next month**. This copies last month's newsletter, so you only change what's new.
+2. Check the **Edition name** and **Month** at the top.
+3. Click any numbered section (① to ⑧) to open it, then change the words or photos.
+   - **To change a photo:** click **Change photo** and pick one from your computer or phone.
+   - **To add an item:** click **+ Add** at the bottom of a list.
+   - **To remove an item:** click the **✕** next to it.
+   - **To reorder items:** use the **↑ ↓** arrows.
    - **To hide a whole section:** clear its **Title**.
-6. Watch the right side of the screen. It shows exactly how the newsletter will look.
-7. Click **Publish**, then **Publish now**. The website updates in about a minute.
+4. Watch the **Live preview** on the right. It shows exactly how the newsletter will look.
+5. When it's ready, tick **Show on website** and click **Save & publish**. Employees see it right away.
 
 ## Good to know
 
-- **Save a draft:** turn off **Show on website?** and click Publish. Employees won't see it until you turn it back on.
+- **Drafts:** if you save without ticking **Show on website**, it's a draft. It shows "Draft" in your list, and employees can't see it.
+- **Fixing mistakes:** click any newsletter in the left-hand list, change it, and click **Save & publish** again.
 - **Old issues are kept.** Employees can pick any past edition from the **Edition** menu on the website.
 - **Print or PDF:** click **Print / Save as PDF** on the website. It prints on one 11×17 landscape page.
-- **Things that rarely change** (your photo, title, company values, footer slogan) are under **Site Settings**.
-- **The Seasonal Topic section (⑥)** can be anything: Heat Illness in summer, Cold Stress in winter, Severe Weather in spring.
-- **Photos:** wide, landscape photos work best for the top banner. Any photo from a phone is fine.
+- **Things that rarely change** (your photo, title, company values, footer slogan) are under **Site settings**.
+- **The Seasonal topic section (⑥)** can be anything: Heat Illness in summer, Cold Stress in winter, Severe Weather in spring.
+- **Keyboard shortcut:** Ctrl+S saves.

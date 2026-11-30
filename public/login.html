@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Sign In | Safety Newsletter</title>
+  <link rel="icon" href="/favicon.svg">
+  <style>
+    :root { --navy: #13294b; --orange: #e25b10; --yellow: #f2b705; --ink: #1b1f27; --muted: #4a5160; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px;
+      background: var(--navy); font-family: "Segoe UI", Arial, sans-serif; color: var(--ink); }
+    .card { width: 100%; max-width: 420px; background: #fff; border-top: 8px solid var(--yellow);
+      padding: 32px 28px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+    h1 { margin: 0 0 4px; font-size: 26px; color: var(--navy); text-transform: uppercase; letter-spacing: .02em; }
+    h1 span { color: var(--orange); }
+    p { color: var(--muted); margin: 0 0 22px; }
+    button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
+      font: inherit; font-size: 16px; font-weight: 600; padding: 12px 16px; border-radius: 6px; cursor: pointer;
+      border: 1px solid #8c8c8c; background: #fff; color: #222; }
+    button:hover { background: #f3f3f3; }
+    button:disabled { opacity: .6; cursor: wait; }
+    .msg { margin-top: 18px; font-size: 14px; min-height: 1.2em; }
+    .msg.err { color: #b00020; font-weight: 600; }
+    .link { background: none; border: 0; color: var(--navy); text-decoration: underline; width: auto; margin: 10px auto 0; font-size: 14px; font-weight: 400; padding: 4px; }
+    .link[hidden] { display: none; }
+    .foot { margin-top: 24px; font-size: 12px; color: #8a909c; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Safety &amp; Compliance <span>Newsletter</span></h1>
+    <p>The Allen Company, Inc.</p>
+    <button type="button" id="ms-btn">
+      <svg width="20" height="20" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>
+      Sign in with Microsoft
+    </button>
+    <div id="msg" class="msg" role="status"></div>
+    <button type="button" id="switch-btn" class="link" hidden>Use a different Microsoft account</button>
+    <div class="foot">Use your @theallen.com Microsoft account.</div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="/js/login.js"></script>
+</body>
+</html>

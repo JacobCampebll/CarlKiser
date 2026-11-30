@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Newsletter Editor</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaushan+Script&family=Oswald:wght@400;500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+  <link rel="stylesheet" href="/css/newsletter.css">
+  <link rel="stylesheet" href="/css/editor.css">
+</head>
+<body class="editor">
+  <header class="ed-top">
+    <div class="ed-brand">Newsletter Editor</div>
+    <div class="ed-top-right">
+      <span id="who" class="who"></span>
+      <a class="btn" href="/" target="_blank" rel="noopener">View website</a>
+      <button type="button" class="btn" id="signout-btn">Sign out</button>
+    </div>
+  </header>
+
+  <div class="ed-layout">
+    <nav class="ed-side" aria-label="Newsletters">
+      <button type="button" class="btn btn-primary btn-big" id="new-btn">+ Start next month</button>
+      <h2>Newsletters</h2>
+      <ul id="edition-list" class="side-list"></ul>
+      <h2>Every issue</h2>
+      <ul class="side-list"><li><button type="button" class="side-item" id="settings-btn">Site settings</button></li></ul>
+    </nav>
+
+    <main class="ed-main" id="editor-main">
+      <div id="loading" class="loading">Loading…</div>
+      <h1 id="form-title"></h1>
+      <p id="form-note" class="form-note"></p>
+      <div id="form"></div>
+      <div class="ed-savebar">
+        <span id="dirty-note" class="dirty-note" hidden>Unsaved changes</span>
+        <button type="button" class="btn btn-danger" id="delete-btn" hidden>Delete</button>
+        <button type="button" class="btn btn-quiet" id="preview-toggle">Show preview</button>
+        <button type="button" class="btn btn-primary btn-big" id="save-btn" disabled>Saved</button>
+      </div>
+    </main>
+
+    <section class="ed-preview" id="preview" aria-label="Live preview">
+      <div class="preview-label">Live preview</div>
+      <div id="preview-sizer"><div id="preview-inner"></div></div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/js/icons.js"></script>
+  <script src="/js/render.js"></script>
+  <script src="/js/editor-schema.js"></script>
+  <script src="/js/editor.js"></script>
+</body>
+</html>

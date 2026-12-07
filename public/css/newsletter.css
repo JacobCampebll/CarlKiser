@@ -237,11 +237,11 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--b
 }
 
 /* ---------- Responsive ---------- */
-@media (max-width: 1250px) {
+@media screen and (max-width: 1250px) {
   .nl-cols { grid-template-columns: 1fr; }
   .nl-col-b { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
 }
-@media (max-width: 1000px) {
+@media screen and (max-width: 1000px) {
   .nl-mast { grid-template-columns: 1fr; text-align: center; justify-items: center; }
   .nl-mast-right { align-items: center; }
   .nl-body { grid-template-columns: 1fr; }
@@ -251,7 +251,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--b
   .nl-foot-sig { justify-content: center; }
   .nl-foot-img { height: 80px; }
 }
-@media (max-width: 680px) {
+@media screen and (max-width: 680px) {
   .nl { font-size: 15px; }
   .nl-values { flex-wrap: wrap; justify-content: center; }
   .nl-aside, .nl-col-b { grid-template-columns: 1fr; }
@@ -275,17 +275,17 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--b
   .site-bar, .site-status { display: none !important; }
   .nl { box-shadow: none; margin: 0; max-width: none; }
 }
-@media (max-width: 680px) {
+@media screen and (max-width: 680px) {
   .nl-equip-imgs { grid-template-columns: repeat(2, 1fr) !important; }
 }
-@media (max-width: 680px) {
+@media screen and (max-width: 680px) {
   .nl-foot-sig { flex-wrap: wrap; }
   .nl-foot-img { height: 70px; }
 }
 
 /* Longer words in the banner get a slightly smaller size so they stay on one line */
 .nl-hero-headline.is-long { font-size: 44px; }
-@media (max-width: 680px) {
+@media screen and (max-width: 680px) {
   .nl-title h1, .nl-logo-text, .nl-hero-headline { overflow-wrap: anywhere; }
   .nl-logo-name { font-size: 38px; }
 }

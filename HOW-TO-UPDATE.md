@@ -67,7 +67,8 @@ Each color has a **Reset** button that puts back the original.
 - **Careful on live issues:** on an issue that's already on the website, changes go live as you type. For big rewrites, untick **Show on website** first, then tick it again when you're done.
 - **Fixing mistakes:** click any newsletter in the left-hand list and change it. It saves automatically.
 - **Old issues are kept.** Employees can pick any past edition from the **Edition** menu on the website.
-- **Print or PDF:** click **Print / Save as PDF** on the website. It prints on one 11×17 landscape page.
+- **Print a paper copy:** click **Print** on the website. The whole newsletter is shrunk to fit **one sheet of regular 8½×11 paper**, laid out exactly like the website.
+- **Save a PDF:** click **Save as PDF** on the website.
 - **Defaults for every edition** (your photo, title, company values, footer slogan, colors, fonts) are under **Site settings**.
 - **The Seasonal topic section (⑥)** can be anything: Heat Illness in summer, Cold Stress in winter, Severe Weather in spring.
 - **Character limits:** text boxes show a counter like **34 / 40**. It turns orange when you're close and red at the limit, and then it stops taking more letters. The limits keep every box the same size as the original newsletter. If something doesn't fit, shorten the wording.

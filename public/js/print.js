@@ -50,6 +50,7 @@
 
     function go() {
       var fit = bestFit(doc);
+      if (!(fit.scale > 0.2)) throw new Error("Newsletter could not be measured for printing.");
       var s = Math.floor(fit.scale * 1000) / 1000;
       doc.getElementById("fit").textContent =
         "@page { size: letter " + fit.orientation + "; margin: " + PAPER.margin + "in; }" +
@@ -64,10 +65,35 @@
       return fit;
     }
 
-    var ready = new Promise(function (resolve) {
-      if (doc.readyState === "complete") resolve(); else frame.addEventListener("load", function () { resolve(); });
-    });
-    return ready
+    // Wait until every stylesheet has actually loaded. Measuring an unstyled page gives a
+    // huge height and a tiny print, so this must finish first.
+    function stylesLoaded() {
+      return Promise.all(Array.prototype.map.call(doc.querySelectorAll('link[rel="stylesheet"]'), function (l) {
+        return new Promise(function (resolve) {
+          var tries = 0;
+          (function check() {
+            var ok = false;
+            try { ok = !!(l.sheet && l.sheet.cssRules); } catch (e) { ok = !!l.sheet; } // cross-origin fonts sheet
+            if (ok || tries++ > 100) return resolve();
+            setTimeout(check, 50);
+          })();
+        });
+      }));
+    }
+    // The page is styled once the newsletter's grid is in place.
+    function styled() {
+      return new Promise(function (resolve) {
+        var tries = 0;
+        (function check() {
+          var body = doc.querySelector(".nl-body");
+          var ok = body && frame.contentWindow.getComputedStyle(body).display === "grid";
+          if (ok || tries++ > 100) return resolve();
+          setTimeout(check, 50);
+        })();
+      });
+    }
+    return stylesLoaded()
+      .then(styled)
       .then(function () { return doc.fonts && doc.fonts.ready; })
       .then(function () {
         // Wait for photos so heights are measured correctly.

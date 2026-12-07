@@ -1,14 +1,27 @@
 /*
- * Print and PDF buttons. The full desktop layout is drawn in a hidden frame, then:
- *  - "Print": scaled down to fit ONE sheet of letter paper (portrait or landscape, whichever is bigger).
- *  - "Save as PDF": ONE page exactly the size of the newsletter, so the PDF looks just like the website.
+ * Print and PDF buttons. The newsletter is drawn in a hidden frame with columns that stretch,
+ * at the width that gives it the same shape as a landscape 11 x 8.5 page, so it fills the page:
+ *  - "Print": one sheet of letter paper (landscape), with a thin edge printers need.
+ *  - "Save as PDF": one landscape page shaped like letter paper, edge to edge, no margins.
  */
 (function () {
   "use strict";
 
-  var PAPER = { w: 8.5, h: 11, margin: 0.3 }; // inches (US Letter)
   var DPI = 96;
-  var WIDTHS = [1500, 1600, 1700, 1800, 1900]; // layout widths to try (1500 = the designed width; never narrower)
+  var PRINT = { w: 11, h: 8.5, margin: 0.25 }; // inches, landscape letter
+  var MIN_W = 1500, MAX_W = 2600, STEP = 20;     // layout widths to try (1500 = the designed width)
+
+  // Columns stretch with the width (instead of fixed side columns), so a wider layout gets shorter.
+  var STRETCH =
+    ".nl { max-width: none !important; margin: 0 !important; box-shadow: none !important; }" +
+    ".nl-body { grid-template-columns: 19.5% minmax(0, 1fr) !important; }" +
+    ".nl-cols { grid-template-columns: minmax(0, 1fr) 32% !important; }" +
+    ".nl-body.no-left { grid-template-columns: 1fr !important; }" +
+    ".nl-cols.no-right, .nl-cols.no-middle { grid-template-columns: 1fr !important; }" +
+    // Sizes tied to screen width would shrink on paper; keep the desktop size.
+    ".nl-title h1 { font-size: 58px !important; }" +
+    "html, body { margin: 0 !important; background: #fff !important; }" +
+    "@media print { .nl { break-inside: avoid; } }";
 
   function cssLinks() {
     return Array.prototype.map.call(document.querySelectorAll('link[rel="stylesheet"]'), function (l) {
@@ -16,19 +29,18 @@
     }).join("");
   }
 
-  // Pick the layout width + orientation that makes the newsletter biggest on one page.
-  function bestFit(doc) {
+  // Find the layout width whose shape (width / height) is closest to the page's shape.
+  function bestWidth(doc, targetRatio) {
     var nl = doc.querySelector(".nl");
     var best = null;
-    WIDTHS.forEach(function (w) {
+    for (var w = MIN_W; w <= MAX_W; w += STEP) {
       nl.style.width = w + "px";
-      var h = nl.offsetHeight;
-      [["landscape", PAPER.h, PAPER.w], ["portrait", PAPER.w, PAPER.h]].forEach(function (o) {
-        var pw = (o[1] - 2 * PAPER.margin) * DPI, ph = (o[2] - 2 * PAPER.margin) * DPI;
-        var scale = Math.min(pw / w, ph / h);
-        if (!best || scale > best.scale) best = { width: w, height: h, scale: scale, orientation: o[0] };
-      });
-    });
+      var h = nl.getBoundingClientRect().height;
+      var diff = Math.abs(w / h - targetRatio);
+      if (!best || diff < best.diff) best = { width: w, height: h, diff: diff };
+    }
+    nl.style.width = best.width + "px";
+    best.height = Math.ceil(nl.getBoundingClientRect().height);
     return best;
   }
 
@@ -38,45 +50,33 @@
     var frame = document.createElement("iframe");
     frame.id = "nl-print-frame";
     frame.setAttribute("aria-hidden", "true");
-    // Wide frame so the desktop layout is used while measuring.
-    frame.style.cssText = "position:fixed;left:-10000px;top:0;width:2000px;height:1200px;border:0;visibility:hidden;";
+    // Very wide frame so the desktop layout is used while measuring.
+    frame.style.cssText = "position:fixed;left:-10000px;top:0;width:" + (MAX_W + 100) + "px;height:1200px;border:0;visibility:hidden;";
     document.body.appendChild(frame);
 
     var doc = frame.contentDocument;
     doc.open();
     doc.write('<!doctype html><html><head><meta charset="utf-8"><title>' + document.title.replace(/</g, "") + "</title>" +
-      cssLinks() + '<style id="fit"></style></head><body style="margin:0;background:#fff">' + articleHtml + "</body></html>");
+      cssLinks() + "<style>" + STRETCH + '</style><style id="fit"></style></head><body>' + articleHtml + "</body></html>");
     doc.close();
 
-    function goPdf() {
-      var nl = doc.querySelector(".nl");
-      nl.style.width = "1500px";
-      var h = Math.ceil(nl.getBoundingClientRect().height) + 2;
-      if (!(h > 300)) throw new Error("Newsletter could not be measured for the PDF.");
-      doc.getElementById("fit").textContent =
-        "@page { size: 1500px " + h + "px; margin: 0; }" +
-        "html, body { margin: 0 !important; background: #fff !important; }" +
-        ".nl { width: 1500px !important; max-width: none !important; margin: 0 !important; box-shadow: none !important; }" +
-        ".nl-title h1 { font-size: 58px !important; }" +
-        "@media print { .nl { break-inside: avoid; } }";
-      frame.contentWindow.focus();
-      frame.contentWindow.print();
-      return { width: 1500, height: h, scale: 1, orientation: "pdf" };
-    }
-
     function go() {
-      if (mode === "pdf") return goPdf();
-      var fit = bestFit(doc);
-      if (!(fit.scale > 0.2)) throw new Error("Newsletter could not be measured for printing.");
-      var s = Math.floor(fit.scale * 1000) / 1000;
-      doc.getElementById("fit").textContent =
-        "@page { size: letter " + fit.orientation + "; margin: " + PAPER.margin + "in; }" +
-        "html, body { background: #fff !important; }" +
-        ".nl { width: " + fit.width + "px !important; max-width: none !important; margin: 0 auto !important;" +
-        " box-shadow: none !important; zoom: " + s + "; }" +
-        // Sizes tied to screen width would shrink on paper; keep the desktop size.
-        ".nl-title h1 { font-size: 58px !important; }" +
-        "@media print { .nl { break-inside: avoid; } }";
+      var fit, css;
+      if (mode === "pdf") {
+        // One landscape page shaped like letter paper, sized exactly to the newsletter: no margins.
+        fit = bestWidth(doc, PRINT.w / PRINT.h);
+        if (!(fit.height > 300)) throw new Error("Newsletter could not be measured for the PDF.");
+        css = "@page { size: " + fit.width + "px " + fit.height + "px; margin: 0; }" +
+          ".nl { width: " + fit.width + "px !important; }";
+      } else {
+        var pw = (PRINT.w - 2 * PRINT.margin) * DPI, ph = (PRINT.h - 2 * PRINT.margin) * DPI;
+        fit = bestWidth(doc, pw / ph);
+        var scale = Math.min(pw / fit.width, ph / fit.height);
+        if (!(scale > 0.2)) throw new Error("Newsletter could not be measured for printing.");
+        css = "@page { size: letter landscape; margin: " + PRINT.margin + "in; }" +
+          ".nl { width: " + fit.width + "px !important; zoom: " + (Math.floor(scale * 1000) / 1000) + "; }";
+      }
+      doc.getElementById("fit").textContent = css;
       frame.contentWindow.focus();
       frame.contentWindow.print();
       return fit;

@@ -1,7 +1,7 @@
 /*
- * "Print" button: prints the newsletter on ONE sheet of regular paper.
- * The full desktop layout is drawn in a hidden frame, then scaled down to fit a letter page
- * (portrait or landscape, whichever fits bigger). "Save as PDF" is separate and unchanged.
+ * Print and PDF buttons. The full desktop layout is drawn in a hidden frame, then:
+ *  - "Print": scaled down to fit ONE sheet of letter paper (portrait or landscape, whichever is bigger).
+ *  - "Save as PDF": ONE page exactly the size of the newsletter, so the PDF looks just like the website.
  */
 (function () {
   "use strict";
@@ -32,7 +32,7 @@
     return best;
   }
 
-  function printOnePage(articleHtml) {
+  function printOnePage(articleHtml, mode) {
     var old = document.getElementById("nl-print-frame");
     if (old) old.remove();
     var frame = document.createElement("iframe");
@@ -48,7 +48,24 @@
       cssLinks() + '<style id="fit"></style></head><body style="margin:0;background:#fff">' + articleHtml + "</body></html>");
     doc.close();
 
+    function goPdf() {
+      var nl = doc.querySelector(".nl");
+      nl.style.width = "1500px";
+      var h = Math.ceil(nl.getBoundingClientRect().height) + 2;
+      if (!(h > 300)) throw new Error("Newsletter could not be measured for the PDF.");
+      doc.getElementById("fit").textContent =
+        "@page { size: 1500px " + h + "px; margin: 0; }" +
+        "html, body { margin: 0 !important; background: #fff !important; }" +
+        ".nl { width: 1500px !important; max-width: none !important; margin: 0 !important; box-shadow: none !important; }" +
+        ".nl-title h1 { font-size: 58px !important; }" +
+        "@media print { .nl { break-inside: avoid; } }";
+      frame.contentWindow.focus();
+      frame.contentWindow.print();
+      return { width: 1500, height: h, scale: 1, orientation: "pdf" };
+    }
+
     function go() {
+      if (mode === "pdf") return goPdf();
       var fit = bestFit(doc);
       if (!(fit.scale > 0.2)) throw new Error("Newsletter could not be measured for printing.");
       var s = Math.floor(fit.scale * 1000) / 1000;
@@ -105,4 +122,5 @@
   }
 
   window.NL_printOnePage = printOnePage;
+  window.NL_savePdf = function (articleHtml) { return printOnePage(articleHtml, "pdf"); };
 })();

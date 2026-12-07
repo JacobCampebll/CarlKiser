@@ -48,13 +48,24 @@
       statusEl.textContent = "Sorry, the newsletter could not be loaded. " + err.message;
     });
 
-  // Print = one sheet of regular paper. Save as PDF = the 11x17 PDF, exactly as before.
+  // Print = one sheet of regular paper. Save as PDF = one page the size of the newsletter.
   document.getElementById("print-btn").addEventListener("click", function () {
     var nl = target.querySelector(".nl");
     if (!nl) return;
     window.NL_printOnePage(nl.outerHTML).catch(function () { window.print(); });
   });
-  document.getElementById("pdf-btn").addEventListener("click", function () { window.print(); });
+  // Ctrl+P / Cmd+P uses the one-sheet Print too.
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "p") {
+      e.preventDefault();
+      document.getElementById("print-btn").click();
+    }
+  });
+  document.getElementById("pdf-btn").addEventListener("click", function () {
+    var nl = target.querySelector(".nl");
+    if (!nl) return;
+    window.NL_savePdf(nl.outerHTML).catch(function () { window.print(); });
+  });
   document.getElementById("signout-btn").addEventListener("click", function () {
     fetch("/api/session", { method: "DELETE", credentials: "same-origin" }).finally(function () {
       try { localStorage.removeItem("nl-newsletter-auth"); } catch (e) {}
